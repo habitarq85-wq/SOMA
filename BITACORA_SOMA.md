@@ -1,5 +1,33 @@
 # MEMORIA EVOLUTIVA - SOMA TALLER VIRTUAL DE ARQUITECTURA
 
+## Sesión: 2026-09-21 — Supabase pausado + fix keep-warm (detecta fallback SQLite)
+
+### Estado actual (cierre de día)
+**Supabase restaurado y keep-warm corregido.** La pausa se debió a un círculo vicioso: Supabase cae → db.py cae a SQLite → `_pg_available = False` queda pegado → `/keepwarm` funciona contra SQLite → Supabase no recibe actividad → sigue pausado. Se aplicaron 3 fixes: (1) `db.py` reintenta PG cada 5 min, (2) `/keepwarm` retorna 503 si fallback, (3) worker detecta `db_backend != postgres` y alerta. Verificado end-to-end: `/health` → postgres, `/keepwarm` → 200 OK.
+
+### Qué se hizo
+1. **Diagnóstico**: pooler Supabase respondía `tenant/user not found` (pausado). `/health` mostraba `db_backend: sqlite`. Worker reportaba "ok" porque solo chequeaba que el servidor respondiera, no que usara PostgreSQL.
+2. **Reactivación**: Juan restauró el proyecto desde app.supabase.com. 10 tablas, leads intactos.
+3. **Fix `db.py`**: reintento automático de PostgreSQL cada 5 min (`PG_RETRY_INTERVAL = 300`). `_pg_available` se resetea a `None` tras 5 min en fallback, permitiendo reconexión automática sin reiniciar el proceso.
+4. **Fix `/keepwarm`** (`server.py`): retorna 503 con JSON `{"status":"fallback","db":"sqlite"}` si `_use_postgres()` es False. Antes mentía con 200.
+5. **Fix worker** (`index.js`): (a) `checkHealth()` verifica `db_backend !== 'postgres'` → `countFailure('db', ...)`. (b) Verifica `/keepwarm` directamente: 503 → fallo. Alerta por correo tras 2 fallos consecutivos.
+6. **Deploy**: worker Cloudflare v `7993ca85`; Render redeploy vía push GitHub (commit `12a97ac`).
+7. **Verificación**: `/health` → postgres; `/keepwarm` → 200 OK; worker `__health` → postgres.
+
+### Archivos modificados
+- `backend/db.py` — `import time`, `_last_pg_attempt`, `PG_RETRY_INTERVAL`, reintento en `get_connection()`.
+- `backend/server.py` — `/keepwarm` retorna 503 si fallback SQLite.
+- `workers/keep-warm/src/index.js` — detección de fallback SQLite + verificación de `/keepwarm` 503.
+
+### Pendientes
+- Revisar `volumetria_Casa_Ejemplo.blend` en Blender GUI para verificar compactación.
+- Rellenar datos de sitio + restricciones normativas en la UI.
+- Migrar tablas nuevas a Supabase.
+- Vincular estaciones 4+ del Algoritmo SOMA con datos de la BD.
+- Lead magnet — decidir ubicación en página web.
+
+---
+
 ## Sesión: 2026-09-11 — Alerta falsa de Brevo + retry de 2 fallos en el keep-warm
 
 ### Estado actual (cierre de día)

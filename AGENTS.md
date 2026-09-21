@@ -1,5 +1,31 @@
 # Contexto de Sesión — Algoritmo SOMA
 
+## Sesión: 21 Sep 2026 ✅ — Supabase pausado por inactividad + fix keep-warm (detecta fallback SQLite)
+
+### Bitácora del día
+1. **Diagnóstico**: Supabase pausó el proyecto free tier por inactividad. El worker keep-warm corría pero NO mantenía la BD viva — la causa raíz era un **círculo vicioso**: Supabase cae → `db.py` falla → cae a SQLite → `_pg_available = False` queda pegado → `/keepwarm` sigue funcionando contra SQLite → Supabase no recibe activity → sigue pausado.
+2. **Verificación**: pooler IPv4 respondía `tenant/user postgres.dejojumyyydrlqoegqnf not found` (proyecto pausado). `/health` mostraba `db_backend: sqlite`.
+3. **Reactivación**: Juan reactivó el proyecto desde app.supabase.com. Pooler volvió a aceptar conexiones. 10 tablas, leads intactos.
+4. **Fix db.py** — reintento automático de PostgreSQL: nueva variable `_last_pg_attempt` + `PG_RETRY_INTERVAL = 300` (5 min). Si estaba en fallback, `_pg_available` se resetea a `None` cada 5 min para reintentar la conexión PG. Ya no queda pegado en SQLite para siempre.
+5. **Fix /keepwarm** — retorna **503** con `{"status":"fallback","db":"sqlite"}` si `_use_postgres()` es False. Antes retornaba 200 mentirosamente, engañando al worker.
+6. **Fix worker keep-warm** — detecta fallback a SQLite: si `checks.db_backend !== 'postgres'` y `checks.db === 'ok'`, llama a `countFailure('db', ...)`. Además verifica `/keepwarm` directamente: si devuelve 503, también cuenta como fallo. Alerta por correo tras 2 fallos consecutivos.
+7. **Deploy**: worker desplegado a Cloudflare (v `7993ca85`); servidor redeployado en Render vía push a GitHub (commit `12a97ac`).
+8. **Verificación end-to-end**: `/health` → `db_backend: postgres`; `/keepwarm` → 200 OK; worker `__health` → `db_backend: postgres`. Todo funcionando.
+
+### Archivos modificados
+- `backend/db.py` — `import time`, `_last_pg_attempt`, `PG_RETRY_INTERVAL = 300`, reintento automático en `get_connection()`.
+- `backend/server.py` — `/keepwarm` retorna 503 si fallback SQLite.
+- `workers/keep-warm/src/index.js` — verificación de `db_backend !== 'postgres'` en `checkHealth()` + verificación de `/keepwarm` 503.
+
+### Próxima sesión
+- Revisar `volumetria_Casa_Ejemplo.blend` en Blender GUI para verificar visualmente la compactación.
+- Rellenar datos de sitio + restricciones normativas en la UI.
+- Migrar tablas nuevas a Supabase (cuando se reestructure la BD).
+- Vincular estaciones 4+ (Conceptualización, Modelado, Visualización) con datos de la BD.
+- Lead magnet — decidir ubicación en página web.
+
+---
+
 ## Sesión: 11 Sep 2026 ✅ — Alerta falsa de Brevo + retry en keep-warm (2 fallos consecutivos)
 
 ### Bitácora del día

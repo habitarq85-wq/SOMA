@@ -57,10 +57,10 @@
 
 ### Servidor Web + Dashboard + Notificaciones (puerto 8080)
 - **Archivo:** `backend/server.py` (Flask)
-- **Endpoints:** `/save_immersion`, `/get_leads`, `/leads/kanban`, `/lead/<id>/pipeline`, `/activity_matrix/<temp_id>`, `/programa/<lead_id>`, `/programa/espacio` (POST/PUT/DELETE), `/cotizacion/<lead_id>`, `/cotizacion/<lead_id>/pdf`, `/cobros/<proyecto_id>`, `/cobros` (POST), `/cobros/<id>/pagar`, `/resumen_financiero`, `/` (Dashboard HTML), `/css/<path>` (CSS estático)
-- **SMTP:** Gmail configurado vía SSL (puerto 465, variable `SMTP_USE_SSL=true`). Reportes a habitarq85@gmail.com. ⚠️ Railway bloquea outbound en puerto 587, se migró a 465. Envío **síncrono** (sin threads) porque Railway elimina hilos en segundo plano. Timeout SMTP 10s.
-- **WhatsApp:** Twilio Sandbox. Notificaciones al +5219995314093.
-- **Persistencia:** SQLite con tablas: `captura_web`, `matriz_inversion`, `cobros`, `config_fiscal`, `programa_arquitectonico`, `proyectos`, `habitantes`, `actividades`, `ejes_diseno`, `espacios`, `proyecto_datos`.
+- **Endpoints:** `/save_immersion`, `/get_leads`, `/leads/kanban`, `/lead/<id>/pipeline`, `/activity_matrix/<temp_id>`, `/programa/<lead_id>`, `/programa/espacio` (POST/PUT/DELETE), `/cotizacion/<lead_id>`, `/cotizacion/<lead_id>/pdf`, `/cobros/<proyecto_id>`, `/cobros` (POST), `/cobros/<id>/pagar`, `/resumen_financiero`, `/` (Dashboard HTML), `/css/<path>` (CSS estático), `/generar_volumetria/<lead_id>`, `/output_existe/<lead_id>`, `/datos_sitio/<lead_id>`, `/restricciones/<lead_id>`, `/normativas/merida`, `/api/diagrama/grafo/<lead_id>`, `/api/algoritmo/datos/<lead_id>`, `/api/algoritmo/progreso/<lead_id>`
+- **Volumetría 3D:** script Blender genera .blend con **un volumen por espacio** (nombre propio, color = zona, altura = zona) desde el programa arquitectónico. La variación "Base" empaqueta los espacios conectados en **un bloque denso donde se tocan** (componentes conexas). (31/08/2026: fix `import json`, endpoint con Popen+estado, fix `crear_caja` que dejaba la mitad del tamaño, volumetría por espacio en bloque pegado por conexiones.)
+- **Sverchok (addon paramétrico, 31/08/2026):** instalado **1.4.0** en `~/.config/blender/5.1/scripts/addons/sverchok` (legacy addon, descargado de `nortikin/sverchok`). **PoC validada y cerrada**: confirmado que genera geometría paramétrica leíble por script (`node.process()` + `socket.sv_get()` leyó 8 vértices de un `SvBoxNodeMk2`). Límites: `SvBoxNodeMk2` es cubo unitario (Size escalar), `SvBoxSolidNode` requiere FreeCAD (no instalado), y los nodos de transformación (`SvMatrixApplyJoinNode`) no computan en modo `--background` sin escena. La integración completa al pipeline (grafo por espacio ligado a datos SOMA) queda **pendiente como fase aparte** (requiere Blender con GUI o `xvfb-run`, no instalado).
+- **Persistencia:** SQLite con tablas: `captura_web`, `matriz_inversion`, `cobros`, `config_fiscal`, `programa_arquitectonico`, `proyectos`, `habitantes`, `actividades`, `ejes_diseno`, `espacios`, `proyecto_datos`, `datos_sitio`, `restricciones_normativas`
 - **Diagnósticos:** `diagnosticos_master.json` (10 pasos de inmersión).
 - **Reportes:** `backend/reportes/reporte_*.txt`
 
@@ -419,10 +419,27 @@ Si Supabase falla, el servidor usa automáticamente la base SQLite local:
 - **Backup diario:** Cron 12pm ejecuta `backend/backup_pg_to_sqlite.py`
 - **Script manual:** `cd backend && python backup_pg_to_sqlite.py`
 
+### ⚖️ ESTIPULACIÓN FUNCIONAL: DOS BASES DE DATOS (01/09/2026)
+
+El proyecto opera con **exactamente dos bases de datos funcionales**:
+
+1. **Supabase (online) — PRINCIPAL.** PostgreSQL vía pooler IPv4. Es la única BD de producción: la escribe la web online y la lee el dashboard/algoritmo del servidor. Se activa con `SUPABASE_URL`/`DATABASE_URL` del `.env` (`aws-0-us-east-1.pooler.supabase.com`). **No debe tocarse directamente** a menos que el flujo lo requiera.
+2. **SQLite local — RESPALDO/FALLBACK.** `web/EjemploBD/proyectos_arquitectonicos.db`. Se sincroniza **de Supabase → SQLite** (nunca al revés) vía `backup_pg_to_sqlite.py` (cron 12pm). Si Supabase no responde, `db.py` cae a este archivo automáticamente sin configuración.
+
+**El PostgreSQL local (`localhost:5432`, `soma_db`) está OBSOLETO/deshabilitado** — quedó de una fase dev anterior y NO participa en el flujo actual. Último respaldo archivado en `antecedentes/postgres_local_soma_db_*.{dump,sql}` (09/2026: leads Casa Perez/Los Lagos, 10 tablas). Para restaurarlo: `pg_restore`/`psql` desde esos archivos. **No usarlo para arrancar el servidor.**
+
+| Fuente | Rol | Qué es |
+|---|---|---|
+| Supabase (pooler) | ✅ Principal | Producción online |
+| SQLite (`web/EjemploBD/...`) | ✅ Respaldo | Fallback automático |
+| Postgres local (`localhost:5432`) | ⚠️ Obsoleto | Archivado en `antecedentes/` |
+
 ### 🟢 KEEP-WARM (evita otra pausa)
 
-- **Endpoint:** `GET /keepwarm` (público, ejecuta `SELECT 1` en la BD)
-- **Worker:** Pinguea cada 5 min `https://soma-853c.onrender.com/keepwarm`
+- **Endpoint:** `GET /keepwarm` (público, ejecuta `SELECT 1` en PostgreSQL; retorna **503** si fallback SQLite)
+- **Worker:** Pinguea cada 5 min `https://soma-853c.onrender.com/keepwarm` + detecta `db_backend != postgres` y alerta por correo
+- **Reintento PG:** `db.py` reintenta PostgreSQL cada 5 min si estaba en fallback (ya no queda pegado en SQLite)
+- **Verificación:** `/health` → `db_backend: postgres`; `/keepwarm` → 200 OK
 
 ---
 
