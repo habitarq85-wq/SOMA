@@ -74,6 +74,11 @@ async function checkHealth() {
       await countFailure(comp, val);
     }
   }
+
+  // Detectar fallback a SQLite — Supabase no recibe actividad real
+  if (checks.db === 'ok' && checks.db_backend && checks.db_backend !== 'postgres') {
+    await countFailure('db', `Fallback activo: backend es ${checks.db_backend}, no postgres. Supabase no recibe queries.`);
+  }
 }
 
 export default {
@@ -90,6 +95,17 @@ export default {
         .then(r => ({ url, status: r.status, ok: r.ok }))
         .catch(e => ({ url, error: e.message }))
     ));
+
+    // Verificar que /keepwarm SÍ está usando PostgreSQL (no SQLite)
+    try {
+      const kw = await fetch(`${BASE}/keepwarm`, { headers: { 'User-Agent': 'Cloudflare-Worker' } });
+      if (kw.status === 503) {
+        const body = await kw.json().catch(() => ({}));
+        await countFailure('db', `/keepwarm returned 503: ${body.error || 'SQLite fallback'}`);
+      }
+    } catch (e) {
+      // si /keepwarm no responde, ya lo captura el chequeo de health
+    }
 
     // 2. health: detectar fallas y alertar por correo
     await checkHealth();

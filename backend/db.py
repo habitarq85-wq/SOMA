@@ -2,12 +2,16 @@
 Abstracción de base de datos para SOMA.
 Soporta SQLite (desarrollo local) y PostgreSQL (producción en Render).
 Fallback automático: si PostgreSQL no está disponible, usa SQLite.
+Reintento automático: si estaba en fallback, reintenta PostgreSQL cada PG_RETRY_INTERVAL.
 """
 import os
 import sqlite3
 import json
+import time
 
 _pg_available = None  # None = no probado, True/False
+_last_pg_attempt = 0   # timestamp del último intento de conexión PG
+PG_RETRY_INTERVAL = 300  # 5 minutos: reintentar PostgreSQL si estaba en fallback
 
 def _get_db_url():
     for key in ('SUPABASE_URL', 'DATABASE_URL'):
@@ -28,16 +32,25 @@ def _use_postgres():
     return _pg_available is True
 
 def get_connection():
-    global _pg_available
+    global _pg_available, _last_pg_attempt
     url = _get_db_url()
+    now = time.time()
+
+    # Si estamos en fallback, reintentar PostgreSQL cada PG_RETRY_INTERVAL
+    if _pg_available is False and url and (now - _last_pg_attempt) >= PG_RETRY_INTERVAL:
+        print(f"[DB] Reintentando PostgreSQL tras {PG_RETRY_INTERVAL}s en fallback...")
+        _pg_available = None  # permitir reintento
+
     if url and _pg_available is not False:
         try:
             import psycopg2
             from psycopg2.extras import RealDictCursor
             conn = psycopg2.connect(url, cursor_factory=RealDictCursor, connect_timeout=5)
             _pg_available = True
+            _last_pg_attempt = now
             return conn
         except Exception as e:
+            _last_pg_attempt = now
             print(f"[DB] PostgreSQL no disponible ({e}). Usando SQLite local.")
             _pg_available = False
     db_path = _get_sqlite_path()

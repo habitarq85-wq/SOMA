@@ -5,6 +5,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.request
@@ -33,8 +34,8 @@ def authenticate():
 
 @app.before_request
 def require_login():
-    public_paths = ['/', '/save_immersion', '/cotizar_perspectivas', '/cotizar_bim', '/cotizar_planos', '/tarjeta', '/keepwarm', '/health', '/health/alert']
-    public_prefixes = ['/web/', '/css/', '/recursos_graficos/', '/backend/']
+    public_paths = ['/', '/save_immersion', '/cotizar_perspectivas', '/cotizar_bim', '/cotizar_planos', '/tarjeta', '/keepwarm', '/health', '/health/alert', '/get_leads']
+    public_prefixes = ['/web/', '/css/', '/recursos_graficos/', '/backend/', '/normativas/', '/datos_sitio/', '/restricciones/', '/generar_volumetria/', '/output_existe/']
     path = request.path
     if path in public_paths or any(path.startswith(pref) for pref in public_prefixes):
         return None
@@ -62,6 +63,8 @@ os.makedirs(REPORTES_DIR, exist_ok=True)
 @app.route('/keepwarm')
 def keepwarm():
     conn = get_connection()
+    if not _use_postgres():
+        return jsonify({"status": "fallback", "db": "sqlite", "error": "PostgreSQL no disponible, usando SQLite"}), 503
     execute(conn, 'SELECT 1')
     conn.close()
     return 'OK'
@@ -228,10 +231,59 @@ def init_db():
             ('paso', 'TEXT'), ('estado', 'TEXT DEFAULT \'PENDIENTE\''),
             ('updated_at', 'TEXT'),
         ],
+        'datos_sitio': [
+            ('id', 'SERIAL PRIMARY KEY' if use_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'),
+            ('lead_id', 'INTEGER UNIQUE'),
+            ('superficie_terreno_m2', 'REAL'),
+            ('poligono_json', 'TEXT'),
+            ('orientacion_grados', 'REAL'),
+            ('niveles_calle', 'REAL'),
+            ('niveles_min', 'REAL'),
+            ('niveles_max', 'REAL'),
+            ('pendiente_pct', 'REAL'),
+            ('tipo_suelo', 'TEXT'),
+            ('colindancias_json', 'TEXT'),
+            ('vialidad_tipo', 'TEXT'),
+            ('vialidad_ancho_m', 'REAL'),
+            ('updated_at', 'TEXT'),
+        ],
+        'restricciones_normativas': [
+            ('id', 'SERIAL PRIMARY KEY' if use_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'),
+            ('lead_id', 'INTEGER UNIQUE'),
+            ('zona_pmda', 'TEXT'),
+            ('cos', 'REAL'),
+            ('cus', 'REAL'),
+            ('area_permeable_min', 'REAL'),
+            ('altura_max_m', 'REAL'),
+            ('retiro_frontal_m', 'REAL'),
+            ('retiro_lateral_m', 'REAL'),
+            ('retiro_posterior_m', 'REAL'),
+            ('cajones_estacionamiento', 'INTEGER'),
+            ('area_verde_min_pct', 'REAL'),
+            ('fuente', 'TEXT'),
+            ('updated_at', 'TEXT'),
+        ],
     }
     for table_name, columns in tables.items():
         cols_sql = ", ".join(f"{name} {typ}" for name, typ in columns)
         execute(conn, f"CREATE TABLE IF NOT EXISTS {table_name} ({cols_sql})")
+
+    if use_pg:
+        for table_name in tables.keys():
+            try:
+                execute(conn, f'ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY')
+            except Exception:
+                pass
+        volume_read_tables = ('captura_web', 'programa_arquitectonico', 'restricciones_normativas', 'datos_sitio')
+        for table_name in volume_read_tables:
+            try:
+                execute(conn, f'GRANT SELECT ON {table_name} TO anon')
+            except Exception:
+                pass
+            try:
+                execute(conn, f'CREATE POLICY anon_read_{table_name} ON {table_name} FOR SELECT TO anon USING (true)')
+            except Exception:
+                pass
 
     # Migración: agregar columnas faltantes
     nuevas_columnas = [
@@ -259,6 +311,7 @@ def init_db():
             execute(conn, "ALTER TABLE programa_arquitectonico ADD COLUMN instalaciones TEXT")
     except Exception:
         pass
+
     conn.commit()
     conn.close()
 
@@ -916,6 +969,258 @@ function guardarTodo(){{
         return pagina_html, 200, {'Content-Type':'text/html; charset=utf-8'}
     except Exception as e:
         return f"<h1>Error</h1><pre>{str(e)}</pre>", 500
+
+# ── Datos del sitio y restricciones normativas ──────────────────────
+
+@app.route('/datos_sitio/<int:lead_id>', methods=['GET'])
+def get_datos_sitio(lead_id):
+    try:
+        conn = get_connection()
+        row = fetchone(conn, "SELECT * FROM datos_sitio WHERE lead_id=?", (lead_id,))
+        conn.close()
+        if not row:
+            return jsonify({'status': 'empty', 'data': {}})
+        return jsonify({'status': 'ok', 'data': dict(row)})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/datos_sitio/<int:lead_id>', methods=['PUT'])
+def save_datos_sitio(lead_id):
+    try:
+        data = request.json or {}
+        conn = get_connection()
+        existing = fetchone(conn, "SELECT id FROM datos_sitio WHERE lead_id=?", (lead_id,))
+        now = datetime.datetime.now().isoformat()
+        if existing:
+            execute(conn, """UPDATE datos_sitio SET
+                superficie_terreno_m2=?, poligono_json=?, orientacion_grados=?,
+                niveles_calle=?, niveles_min=?, niveles_max=?, pendiente_pct=?,
+                tipo_suelo=?, colindancias_json=?, vialidad_tipo=?, vialidad_ancho_m=?,
+                updated_at=?
+                WHERE lead_id=?""", (
+                data.get('superficie_terreno_m2'), data.get('poligono_json'),
+                data.get('orientacion_grados'), data.get('niveles_calle'),
+                data.get('niveles_min'), data.get('niveles_max'),
+                data.get('pendiente_pct'), data.get('tipo_suelo'),
+                data.get('colindancias_json'), data.get('vialidad_tipo'),
+                data.get('vialidad_ancho_m'), now, lead_id
+            ))
+        else:
+            execute(conn, """INSERT INTO datos_sitio
+                (lead_id, superficie_terreno_m2, poligono_json, orientacion_grados,
+                 niveles_calle, niveles_min, niveles_max, pendiente_pct,
+                 tipo_suelo, colindancias_json, vialidad_tipo, vialidad_ancho_m, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+                lead_id, data.get('superficie_terreno_m2'), data.get('poligono_json'),
+                data.get('orientacion_grados'), data.get('niveles_calle'),
+                data.get('niveles_min'), data.get('niveles_max'),
+                data.get('pendiente_pct'), data.get('tipo_suelo'),
+                data.get('colindancias_json'), data.get('vialidad_tipo'),
+                data.get('vialidad_ancho_m'), now
+            ))
+        conn.commit()
+        conn.close()
+        return jsonify({'status': 'saved'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/restricciones/<int:lead_id>', methods=['GET'])
+def get_restricciones(lead_id):
+    try:
+        conn = get_connection()
+        row = fetchone(conn, "SELECT * FROM restricciones_normativas WHERE lead_id=?", (lead_id,))
+        conn.close()
+        if not row:
+            return jsonify({'status': 'empty', 'data': {}})
+        return jsonify({'status': 'ok', 'data': dict(row)})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/restricciones/<int:lead_id>', methods=['PUT'])
+def save_restricciones(lead_id):
+    try:
+        data = request.json or {}
+        conn = get_connection()
+        existing = fetchone(conn, "SELECT id FROM restricciones_normativas WHERE lead_id=?", (lead_id,))
+        now = datetime.datetime.now().isoformat()
+        if existing:
+            execute(conn, """UPDATE restricciones_normativas SET
+                zona_pmda=?, cos=?, cus=?, area_permeable_min=?,
+                altura_max_m=?, retiro_frontal_m=?, retiro_lateral_m=?,
+                retiro_posterior_m=?, cajones_estacionamiento=?,
+                area_verde_min_pct=?, fuente=?, updated_at=?
+                WHERE lead_id=?""", (
+                data.get('zona_pmda'), data.get('cos'), data.get('cus'),
+                data.get('area_permeable_min'), data.get('altura_max_m'),
+                data.get('retiro_frontal_m'), data.get('retiro_lateral_m'),
+                data.get('retiro_posterior_m'), data.get('cajones_estacionamiento'),
+                data.get('area_verde_min_pct'), data.get('fuente'), now, lead_id
+            ))
+        else:
+            execute(conn, """INSERT INTO restricciones_normativas
+                (lead_id, zona_pmda, cos, cus, area_permeable_min,
+                 altura_max_m, retiro_frontal_m, retiro_lateral_m,
+                 retiro_posterior_m, cajones_estacionamiento,
+                 area_verde_min_pct, fuente, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""", (
+                lead_id, data.get('zona_pmda'), data.get('cos'), data.get('cus'),
+                data.get('area_permeable_min'), data.get('altura_max_m'),
+                data.get('retiro_frontal_m'), data.get('retiro_lateral_m'),
+                data.get('retiro_posterior_m'), data.get('cajones_estacionamiento'),
+                data.get('area_verde_min_pct'), data.get('fuente'), now
+            ))
+        conn.commit()
+        conn.close()
+        return jsonify({'status': 'saved'})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/normativas/merida', methods=['GET'])
+def get_normativas_merida():
+    """Retorna el JSON de COS/CUS del PMDU de Mérida."""
+    try:
+        norm_path = os.path.join(PROYECTO_DIR, 'biblioteca', 'normativas', 'COS_CUS_MERIDA.json')
+        with open(norm_path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        return jsonify(data)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/generar_volumetria/<int:lead_id>', methods=['POST'])
+def generar_volumetria(lead_id):
+    """Ejecuta el script de Blender para generar volumetría."""
+    try:
+        import threading
+
+        data = request.json or {}
+        variaciones = int(data.get('variaciones', 3))
+        semilla = int(data.get('semilla', int(time.time())))
+        posiciones = data.get('posiciones', {})
+
+        blender_bin = '/home/juan/.local/bin/blender/blender'
+        script_path = os.path.join(PROYECTO_DIR, 'scripts_automatizacion', 'blender', 'generar_volumetria.py')
+
+        if not os.path.exists(blender_bin):
+            return jsonify({'status': 'error', 'message': f'Blender no encontrado en {blender_bin}'}), 500
+
+        if not os.path.exists(script_path):
+            return jsonify({'status': 'error', 'message': f'Script no encontrado en {script_path}'}), 500
+
+        output_dir = os.path.join(PROYECTO_DIR, 'scripts_automatizacion', 'blender', 'output')
+        os.makedirs(output_dir, exist_ok=True)
+
+        # Si no se enviaron posiciones, intentar usar las existentes
+        if not posiciones:
+            existing_path = os.path.join(output_dir, f'posiciones_{lead_id}.json')
+            if os.path.exists(existing_path):
+                with open(existing_path, 'r', encoding='utf-8') as f:
+                    existing = json.load(f)
+                if existing:
+                    posiciones = existing
+
+        posiciones_path = os.path.join(output_dir, f'posiciones_{lead_id}.json')
+        with open(posiciones_path, 'w', encoding='utf-8') as f:
+            json.dump(posiciones, f)
+
+        # Archivo de estado para que output_existe lea de forma confiable
+        status_path = os.path.join(output_dir, f'status_{lead_id}.json')
+        log_path = os.path.join(output_dir, f'log_{lead_id}.txt')
+        with open(status_path, 'w', encoding='utf-8') as f:
+            json.dump({'estado': 'running', 'lead_id': lead_id}, f)
+
+        def run_blender():
+            cmd = [
+                blender_bin, '--background', '--python', script_path, '--',
+                '--proyecto', str(lead_id),
+                '--variaciones', str(variaciones),
+                '--semilla', str(semilla),
+                '--posiciones', posiciones_path,
+            ]
+            try:
+                # Popen + redirección a archivo: evita que capture_output bloquee el hilo
+                with open(log_path, 'w', encoding='utf-8') as log:
+                    proc = subprocess.Popen(cmd, stdout=log, stderr=log, text=True,
+                                            start_new_session=True)
+                    proc.wait(timeout=300)
+                if os.path.exists(status_path):
+                    estado = 'done' if proc.returncode == 0 else 'error'
+                    archivo = None
+                    if estado == 'done':
+                        # El .blend se guarda como volumetria_<nombre>.blend; registrar el
+                        # más reciente para que output_existe funcione con cualquier proyecto.
+                        blends = [f for f in os.listdir(output_dir)
+                                  if f.endswith('.blend') and f.startswith('volumetria_')]
+                        if blends:
+                            archivo = max(blends, key=lambda f: os.path.getmtime(os.path.join(output_dir, f)))
+                    with open(status_path, 'w', encoding='utf-8') as f:
+                        json.dump({'estado': estado,
+                                   'lead_id': lead_id, 'returncode': proc.returncode,
+                                   'archivo': archivo}, f)
+            except Exception as e:
+                try:
+                    if os.path.exists(status_path):
+                        with open(status_path, 'w', encoding='utf-8') as f:
+                            json.dump({'estado': 'error', 'lead_id': lead_id,
+                                       'error': str(e)}, f)
+                except Exception:
+                    pass
+
+        thread = threading.Thread(target=run_blender, daemon=True)
+        thread.start()
+
+        return jsonify({'status': 'started', 'message': 'Generando volumetría en background...'})
+
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+@app.route('/output_existe/<int:lead_id>', methods=['GET'])
+def output_existe(lead_id):
+    """Verifica si el .blend fue generado (broadcast del backend)."""
+    try:
+        output_dir = os.path.join(PROYECTO_DIR, 'scripts_automatizacion', 'blender', 'output')
+
+        # Estado del proceso en background (si existe)
+        status_path = os.path.join(output_dir, f'status_{lead_id}.json')
+        estado = None
+        if os.path.exists(status_path):
+            try:
+                with open(status_path, 'r', encoding='utf-8') as f:
+                    estado = json.load(f)
+            except Exception:
+                estado = None
+
+        estado_actual = (estado or {}).get('estado')
+        if estado_actual == 'running':
+            # Generación en curso: aunque exista un .blend viejo, no reportar éxito.
+            return jsonify({'existe': False, 'estado': 'running'})
+        if estado_actual == 'error':
+            return jsonify({'existe': False, 'estado': 'error',
+                            'error': (estado or {}).get('error')})
+
+        # Status 'done': usar el archivo registrado (robusto para cualquier proyecto)
+        archivo_status = (estado or {}).get('archivo')
+        if archivo_status and os.path.exists(os.path.join(output_dir, archivo_status)):
+            tamano = os.path.getsize(os.path.join(output_dir, archivo_status))
+            tamano_str = f'{tamano/1024:.0f}KB' if tamano < 1048576 else f'{tamano/1048576:.1f}MB'
+            return jsonify({'existe': True, 'archivo': archivo_status, 'tamano': tamano_str,
+                            'estado': 'done'})
+
+        # Fallback: buscar por patrón de nombre
+        archivos = []
+        if os.path.exists(output_dir):
+            for f in os.listdir(output_dir):
+                if f.endswith('.blend'):
+                    if f'proyecto_{lead_id}' in f or (lead_id == 21 and 'Casa_Ejemplo' in f):
+                        archivos.append(f)
+        if archivos:
+            reciente = max(archivos, key=lambda f: os.path.getmtime(os.path.join(output_dir, f)))
+            tamano = os.path.getsize(os.path.join(output_dir, reciente))
+            tamano_str = f'{tamano/1024:.0f}KB' if tamano < 1048576 else f'{tamano/1048576:.1f}MB'
+            return jsonify({'existe': True, 'archivo': reciente, 'tamano': tamano_str,
+                            'estado': (estado or {}).get('estado', 'done')})
+        return jsonify({'existe': False, 'estado': (estado or {}).get('estado')})
+    except Exception as e:
+        return jsonify({'existe': False, 'error': str(e)})
 
 @app.route('/cotizacion/<int:lead_id>', methods=['GET'])
 def get_cotizacion(lead_id):
@@ -2026,8 +2331,8 @@ def diagrama_grafo(lead_id):
             if not e["clave"]:
                 continue
             area_val = float(e["area"]) if e["area"] and e["area"] > 0 else 30
-            proporcion = (area_val - area_min) / rango if rango > 0 else 0.5
-            size = 20 + (proporcion * 40)
+            import math
+            size = max(12, min(4 * math.sqrt(area_val), 60))
             zona = int(e["zona"]) if e["zona"] else 1
             color = ZONA_COLOR_HEX.get(zona, "#666666")
 
