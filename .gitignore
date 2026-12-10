@@ -11,3 +11,7 @@ backend/reportes/
 backend/whatsapp_service/session-data/
 backend/whatsapp_service/node_modules/
 *.pdf
+node_modules/
+backend/server.log
+*.dump
+recursos_graficos/material_instagram/publicaciones/

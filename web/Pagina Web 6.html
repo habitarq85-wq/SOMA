@@ -13,7 +13,7 @@
     <meta property="og:type" content="website">
     <meta property="og:locale" content="es_MX">
     <meta property="og:url" content="https://soma-arquitectura.com">
-    <link rel="preload" as="image" href="../recursos_graficos/Carrusel_Caratula_proyectos/Biblioteca FAUADY.webp">
+    <link rel="preload" as="image" href="../recursos_graficos/Carrusel_Caratula_proyectos/Biblioteca Universitaria de Arquitectura.webp">
     <link rel="preload" as="image" href="../recursos_graficos/Carrusel_Caratula_proyectos/Hotel Telchac.webp">
     <link rel="preload" as="image" href="../recursos_graficos/Foto trayectoria/retrato final.webp">
     <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;700;900&family=JetBrains+Mono:wght@300;700&display=swap" rel="stylesheet">
@@ -129,7 +129,8 @@
 
         /* --- 01. PROYECTOS --- */
         .carousel-area { position: relative; width: 100%; height: auto; min-height: 500px; display: flex; flex-direction: column; justify-content: center; z-index: 2;}
-        .slider { display: flex; gap: 40px; padding: 40px 0; align-items: flex-end; overflow-x: hidden; }
+        .slider { display: flex; gap: 40px; padding: 40px 0; align-items: flex-end; overflow-x: hidden; scrollbar-width: none; -ms-overflow-style: none; scroll-snap-type: none; }
+        .slider::-webkit-scrollbar { display: none; }
         .slide { flex: 0 0 auto; cursor: pointer; transition: transform 0.6s var(--ease); overflow: hidden; position: relative; scroll-snap-align: start; }
         
         .p-16-9 { width: 480px; height: 270px; } 
@@ -780,7 +781,9 @@
         </div>
         <div class="carousel-area" id="proximity-horizontal">
             <div class="slider" id="project-slider">
-                <div class="slide p-16-9" onclick="openModal(this)" data-title="Biblioteca FAUADY"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Biblioteca FAUADY.webp" alt="Biblioteca FAUADY"><div class="slide-title">Biblioteca FAUADY</div></div>
+                <div class="slide p-16-9" onclick="openModal(this)" data-title="Casa Pablo"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Casa Pablo.webp" alt="Casa Pablo"><div class="slide-title">Casa Pablo</div></div>
+                <div class="slide p-16-9" onclick="openModal(this)" data-title="Casa Alpha"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Casa Alpha.webp" alt="Casa Alpha"><div class="slide-title">Casa Alpha</div></div>
+                <div class="slide p-16-9" onclick="openModal(this)" data-title="Biblioteca Universitaria de Arquitectura"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Biblioteca Universitaria de Arquitectura.webp" alt="Biblioteca Universitaria de Arquitectura"><div class="slide-title">Biblioteca Universitaria de Arquitectura</div></div>
                 <div class="slide p-9-16" onclick="openModal(this)" data-title="Hotel Telchac"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Hotel Telchac.webp" alt="Hotel Telchac"><div class="slide-title">Hotel Telchac</div></div>
                 <div class="slide p-16-9" onclick="openModal(this)" data-title="Casa Alina"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Casa Alina.webp" alt="Casa Alina"><div class="slide-title">Casa Alina</div></div>
                 <div class="slide p-16-9" onclick="openModal(this)" data-title="Casa-Taller Roma"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/Casa-Taller Roma.webp" alt="Casa-Taller Roma"><div class="slide-title">Casa-Taller Roma</div></div>
@@ -918,8 +921,8 @@
                             </div>
                         </div>
                         <div class="rc-block">
-                            <span class="rc-label">Correo o WhatsApp</span>
-                            <input type="text" class="rc-input" id="renderContacto" placeholder="ej. correo@mail.com o 999 000 0000" style="flex:1; width:auto; text-align:left;" oninput="calcRender()">
+                            <span class="rc-label">WhatsApp</span>
+                            <input type="tel" class="rc-input" id="renderContacto" placeholder="ej. 999 000 0000" style="flex:1; width:auto; text-align:left;" oninput="calcRender()">
                         </div>
                         <div class="rc-total">
                             <button type="button" class="rc-btn-quote" onclick="verCotizacion(this)">VER COTIZACIÓN</button>
@@ -956,8 +959,8 @@
                             </div>
                         </div>
                         <div class="rc-block">
-                            <span class="rc-label">Correo o WhatsApp</span>
-                            <input type="text" class="rc-input" id="bimContacto" placeholder="ej. correo@mail.com o 999 000 0000" style="flex:1; width:auto; text-align:left;">
+                            <span class="rc-label">WhatsApp</span>
+                            <input type="tel" class="rc-input" id="bimContacto" placeholder="ej. 999 000 0000" style="flex:1; width:auto; text-align:left;">
                         </div>
                         <div class="rc-total">
                             <button type="button" class="rc-btn-quote" onclick="verCotizacionBim(this)">VER COTIZACIÓN</button>
@@ -993,8 +996,8 @@
                             </div>
                         </div>
                         <div class="rc-block">
-                            <span class="rc-label">Correo o WhatsApp</span>
-                            <input type="text" class="rc-input" id="planoContacto" placeholder="ej. correo@mail.com o 999 000 0000" style="flex:1; width:auto; text-align:left;">
+                            <span class="rc-label">WhatsApp</span>
+                            <input type="tel" class="rc-input" id="planoContacto" placeholder="ej. 999 000 0000" style="flex:1; width:auto; text-align:left;">
                         </div>
                         <div class="rc-total">
                             <button type="button" class="rc-btn-quote" onclick="verCotizacionPlano(this)">VER COTIZACIÓN</button>
@@ -1129,12 +1132,12 @@
         <button type="button" class="btn-back" onclick="prevStep()">← volver</button>
         <span class="label">Paso 11 / Contacto</span>
         <h2>Casi terminamos.</h2>
-        <p style="font-family: 'JetBrains Mono'; font-size: 0.7rem; color: #888; margin-bottom: 20px;">Ingresa tu correo o número de WhatsApp para contactarnos.</p>
+        <p style="font-family: 'JetBrains Mono'; font-size: 0.7rem; color: #888; margin-bottom: 20px;">Ingresa tu número de WhatsApp para contactarnos y enviarte la cotización.</p>
         <div style="position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden;" aria-hidden="true">
             <label for="soma-website">Sitio web</label>
             <input type="text" id="soma-website" name="website" tabindex="-1" autocomplete="off">
         </div>
-        <input type="text" class="soma-input" placeholder="Correo electrónico o WhatsApp" id="soma-contacto">
+        <input type="tel" class="soma-input" placeholder="WhatsApp, ej. 999 000 0000" id="soma-contacto" inputmode="tel">
         <p style="font-family: 'JetBrains Mono'; font-size: 0.55rem; color: #aaa; margin-top: 5px;">Tus datos están protegidos. Solo los usaremos para enviarte información.</p>
         <button type="button" class="btn-soma" style="margin-top:25px; background: var(--accent); color: white;" onclick="registerContact()">Enviar</button>
     </div>
@@ -1248,11 +1251,13 @@
     const isHorizontal = (el) => getComputedStyle(el).flexDirection === 'row' || isNarrow();
 
     if (!isTouchDevice && proxH) {
+        let isDragging = false;
         proxH.addEventListener('mousemove', (e) => {
+            if (isDragging) { hTarget = 0; return; }
             const rect = proxH.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const edge = rect.width * 0.3;
-            const maxScroll = isNarrow() ? 80 : 25;
+            const maxScroll = isNarrow() ? 80 : 40;
             if (x < edge) hTarget = -((edge - x) / edge) * maxScroll;
             else if (x > rect.width - edge) hTarget = ((x - (rect.width - edge)) / edge) * maxScroll;
             else hTarget = 0;
@@ -1301,6 +1306,45 @@
             animId = requestAnimationFrame(animate);
         }
         animId = requestAnimationFrame(animate);
+
+        // --- ARRASTRE DEL CARRUSEL DE PROYECTOS (mouse) ---
+        // El strip es mas ancho que la pantalla; con overflow-x:hidden la rueda
+        // sigue bajando la pagina y el desplazamiento se hace aqui por arrastre.
+        // La captura del puntero se activa SOLO al superar el umbral, para que un
+        // clic normal siga llegando al slide y abra el modal.
+        if (sliderH && !isTouchDevice) {
+            let dragStartX = 0, dragStartLeft = 0, dragDist = 0, captured = false;
+            sliderH.style.cursor = 'grab';
+            sliderH.addEventListener('pointerdown', function (e) {
+                if (e.button !== 0) return;
+                isDragging = true; dragDist = 0; captured = false;
+                dragStartX = e.clientX;
+                dragStartLeft = sliderH.scrollLeft;
+            });
+            sliderH.addEventListener('pointermove', function (e) {
+                if (!isDragging) return;
+                const dx = e.clientX - dragStartX;
+                if (Math.abs(dx) > dragDist) dragDist = Math.abs(dx);
+                if (dragDist > 6 && !captured) {
+                    captured = true;
+                    sliderH.style.cursor = 'grabbing';
+                    try { sliderH.setPointerCapture(e.pointerId); } catch (err) {}
+                }
+                if (captured) sliderH.scrollLeft = dragStartLeft - dx;
+            });
+            const endDrag = function (e) {
+                if (!isDragging) return;
+                isDragging = false;
+                sliderH.style.cursor = 'grab';
+                if (captured) {
+                    try { sliderH.releasePointerCapture(e.pointerId); } catch (err) {}
+                    captured = false;
+                }
+            };
+            sliderH.addEventListener('pointerup', endDrag);
+            sliderH.addEventListener('pointercancel', endDrag);
+            sliderH.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        }
     }
 
     // --- ROTACIÓN DE FRASES (HERO) ---
@@ -1414,7 +1458,6 @@
     function esContactoValido(val) {
         val = (val || '').trim();
         if (!val) return false;
-        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return true;
         const digitos = (val.match(/\d/g) || []).length;
         return digitos >= 10 && /^[\d\s\+\-\(\)\.]+$/.test(val);
     }
@@ -1423,10 +1466,9 @@
         calcRender();
         const contactoEl = document.getElementById('renderContacto');
         const contacto = contactoEl ? contactoEl.value.trim() : '';
-        const esEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto);
         const esTelefono = (contacto.match(/\d/g) || []).length >= 10 && /^[\d\s\+\-\(\)\.]+$/.test(contacto);
-        if (!esEmail && !esTelefono) {
-            mostrarAviso(contacto === "" ? "Ingresa tu correo o WhatsApp para ver la cotización" : "Correo o WhatsApp inválido: el teléfono debe tener al menos 10 dígitos, o el formato del correo es incorrecto.");
+        if (!esTelefono) {
+            mostrarAviso(contacto === "" ? "Ingresa tu WhatsApp para ver la cotización" : "WhatsApp inválido: debe tener al menos 10 dígitos.");
             if (contactoEl) { contactoEl.focus(); contactoEl.style.borderColor = '#e5484d'; }
             setTimeout(() => { if (contactoEl) contactoEl.style.borderColor = ''; }, 2500);
             return;
@@ -1496,10 +1538,9 @@
         calcBim();
         const contactoEl = document.getElementById('bimContacto');
         const contacto = contactoEl ? contactoEl.value.trim() : '';
-        const esEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto);
         const esTelefono = (contacto.match(/\d/g) || []).length >= 10 && /^[\d\s\+\-\(\)\.]+$/.test(contacto);
-        if (!esEmail && !esTelefono) {
-            mostrarAviso(contacto === "" ? "Ingresa tu correo o WhatsApp para ver la cotización" : "Correo o WhatsApp inválido: el teléfono debe tener al menos 10 dígitos, o el formato del correo es incorrecto.");
+        if (!esTelefono) {
+            mostrarAviso(contacto === "" ? "Ingresa tu WhatsApp para ver la cotización" : "WhatsApp inválido: debe tener al menos 10 dígitos.");
             if (contactoEl) { contactoEl.focus(); contactoEl.style.borderColor = '#e5484d'; }
             setTimeout(() => { if (contactoEl) contactoEl.style.borderColor = ''; }, 2500);
             return;
@@ -1564,10 +1605,9 @@
         calcPlano();
         const contactoEl = document.getElementById('planoContacto');
         const contacto = contactoEl ? contactoEl.value.trim() : '';
-        const esEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto);
         const esTelefono = (contacto.match(/\d/g) || []).length >= 10 && /^[\d\s\+\-\(\)\.]+$/.test(contacto);
-        if (!esEmail && !esTelefono) {
-            mostrarAviso(contacto === "" ? "Ingresa tu correo o WhatsApp para ver la cotización" : "Correo o WhatsApp inválido: el teléfono debe tener al menos 10 dígitos, o el formato del correo es incorrecto.");
+        if (!esTelefono) {
+            mostrarAviso(contacto === "" ? "Ingresa tu WhatsApp para ver la cotización" : "WhatsApp inválido: debe tener al menos 10 dígitos.");
             if (contactoEl) { contactoEl.focus(); contactoEl.style.borderColor = '#e5484d'; }
             setTimeout(() => { if (contactoEl) contactoEl.style.borderColor = ''; }, 2500);
             return;
@@ -1610,12 +1650,26 @@
         return decodeURIComponent(path.split('/').pop().replace(/\.[^.]+$/, '')).trim();
     }
     const projectAssets = {
-        "Biblioteca FAUADY": [
-            "../recursos_graficos/Carrusel_Caratula_proyectos/Biblioteca FAUADY.webp",
-            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Claustro.webp",
-            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Fachada norte.webp",
-            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Jardín.webp",
-            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Lectura.webp"
+        "Casa Pablo": [
+            "../recursos_graficos/Carrusel_Caratula_proyectos/Casa Pablo.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Pablo/2. Salón cálido con patio tropical.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Pablo/3.Casa moderna con terraza y jardín diáfano.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Pablo/4.Rincón comedor moderno con luz cálida.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Pablo/5. Baño spa minimalista en tonos cálidos.webp",
+        ],
+        "Casa Alpha": [
+            "../recursos_graficos/Carrusel_Caratula_proyectos/Casa Alpha.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Alpha/Pasillo principal.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Alpha/Recámara.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Alpha/Salón familiar.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Casa Alpha/Terraza.webp"
+        ],
+        "Biblioteca Universitaria de Arquitectura": [
+            "../recursos_graficos/Carrusel_Caratula_proyectos/Biblioteca Universitaria de Arquitectura.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca Universitaria de Arquitectura/2. Interior biblioteca.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca Universitaria de Arquitectura/Biblioteca moderna con jardín interior.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca Universitaria de Arquitectura/Biblioteca modernista al atardecer.webp",
+            "../recursos_graficos/Carrusel_por_proyecto/Biblioteca Universitaria de Arquitectura/Casa moderna bajo el árbol al atardecer.webp"
         ],
         "Casa Alina": [
             "../recursos_graficos/Carrusel_Caratula_proyectos/Casa Alina.webp",
@@ -1790,8 +1844,8 @@
 
     function registerContact() {
         const val = document.getElementById('soma-contacto').value.trim();
-        if (!val) { mostrarAviso("Ingresa tu correo o WhatsApp"); return; }
-        if (!esContactoValido(val)) { mostrarAviso("Ingresa un correo válido o un número de WhatsApp de al menos 10 dígitos"); return; }
+        if (!val) { mostrarAviso("Ingresa tu WhatsApp"); return; }
+        if (!esContactoValido(val)) { mostrarAviso("WhatsApp inválido: debe tener al menos 10 dígitos"); return; }
         somaData.contacto = val;
         nextStep(13);
     }

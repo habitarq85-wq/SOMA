@@ -66,6 +66,8 @@ Este documento es el índice maestro para el agente SOMA. Debe actualizarse al f
 - [x] **Automatización:** Procesamiento con DeepSeek Flash (pendiente de API key). Whisper (pendiente de instalación).
 - [x] **Programación:** Backend Flask (Persistencia y Correo reparados, correo vía **Brevo API** HTTPS 443 — Render no alcanza SMTP/SendGrid ya no usado), Persistencia PostgreSQL/Supabase con pooler IPv4. Env vars con `.strip()` + `KEY=` prefix stripping. Debug endpoint `/notificaciones/status` (verifica API key de Brevo).
 - [x] **Activity Matrix en Dashboard:** Endpoint `GET /activity_matrix/<temp_id>`, grid 24h interactivo con tooltips y colores SOMA por habitante. Fusión de leads captura_web + proyectos app_inmersion.
+- [x] **Volumetría 3D (31/08/2026):** Pipeline completo programa arquitectónico → Blender. `scripts_automatizacion/blender/leap_utils.py` (capa de datos SQLite/Supabase) + `generar_volumetria.py` (6 estrategias: compacto, pabellines, lineal, angular, patio, torcido). Círculos del diagrama proporcionales a m² (`size = 4×√area`). **Volumetría por ESPACIO**: un volumen por espacio (nombre propio, color = zona, altura = zona). Variación "Base" = **componentes conexas → un bloque denso pegadas por conexiones del grafo** (18/34 adyacencias si hay un bloque único). Fixes 31/08: faltaba `import json`, endpoint Popen + `status_<id>.json`, **`crear_caja` escalaba a la mitad** (`size=1` + `/2` → ahora escala = dimensión). Botón en Estación 3 del Algoritmo SOMA con polling `running`/`done`.
+- [x] **Sverchok paramétrico (31/08/2026, PoC cerrada):** addon paramétrico **1.4.0** instalado en `~/.config/blender/5.1/scripts/addons/sverchok`. **PoC validada**: confirmado que genera geometría paramétrica leíble por script (`node.process()` + `socket.sv_get()` → 8 vértices de un `SvBoxNodeMk2`). Limitaciones: `SvBoxNodeMk2` es cubo unitario (Size escalar, no dimensiones), `SvBoxSolidNode` requiere FreeCAD (no instalado), y los nodos de transformación (`SvMatrixApplyJoinNode`) no computan en `--background` sin escena. **Integración completa al pipeline pendiente como fase aparte** (necesita Blender con GUI o `xvfb-run` para materializar en escena).
 - [x] **Pruebas de Sistema:** Revisión Dashboard y Funcionamiento Cotizador (Finalizado).
 
 ## BLOQUE 4: MARKETING Y COMUNICACIÓN (MKT)
@@ -131,6 +133,14 @@ Este documento es el índice maestro para el agente SOMA. Debe actualizarse al f
 - [x] **Estructura**: `workers/keep-warm/wrangler.toml` + `src/index.js`.
 - [x] **Fallback local SQLite**: `db.py` atrapa errores de conexión PostgreSQL y usa automáticamente SQLite local.
 - [x] **Backup diario Supabase→SQLite**: `backend/backup_pg_to_sqlite.py`. Cron 12pm. 8 tablas, 60 registros.
+
+## 🧪 BLOQUE 8: SITIO WEB (MKT) — Sesión 21/10/2026
+- [x] **Proyecto Casa Alpha en el carrusel:** **1er slide** (a la izquierda de Biblioteca FAUADY) + entrada en `projectAssets` (5 assets). Modal con 5 thumbnails (4 en 16:9, Terraza en 3:2).
+- [x] **Optimización WebP:** PNG → WebP (quality 82) de los 5 archivos de Casa Alpha: 13.6 MB → 1.12 MB (−92 %). PNG originales conservados; portada renombrada a `1.1 Casa Alpha.png`.
+- [x] **Fix carrusel desktop:** `overflow-x: hidden` en la base + scroll por JS → la rueda vertical deja de quedar atrapada y el strip se recorre con el efecto de proximidad (40 px/frame) o **arrastrando con el mouse**.
+- [x] **Arrastre con umbral:** `setPointerCapture` solo al superar 6 px (si se captura en `pointerdown`, el `click` se dispara en el slider y el modal del proyecto deja de abrir).
+- [x] **Verificado** en 1440×900, 834×1112, 390×844, 844×390, 667×375, 800×300, 360×640: 0 errores JS, sin overflow horizontal, landscape cabe completo.
+- [x] **Script para futuros proyectos:** `scripts_automatizacion/web/agregar_proyecto.py` — 1 comando convierte a WebP e inserta el slide + `projectAssets`. Receta completa en `AGENTS.md`.
 
 ## 🎯 PRIORIDADES 29/05/2026 — ROADMAP A PRODUCCIÓN
 

@@ -1,5 +1,189 @@
 # Contexto de Sesión — Algoritmo SOMA
 
+## 🍳 RECETA RÁPIDA — Agregar un proyecto nuevo al carrusel de la web
+
+> Lee esto primero si te piden meter un proyecto nuevo (Casa Beta, Hotel X, etc.).
+
+### Método automático (1 comando) — recomendado
+```bash
+cd "/home/juan/Documentos/PROYECTO SOMA"
+python3 scripts_automatizacion/web/agregar_proyecto.py "Casa Beta"
+```
+El script (`scripts_automatizacion/web/agregar_proyecto.py`) hace TODO:
+1. Detecta la portada en `recursos_graficos/Carrusel_Caratula_proyectos/` (busca un archivo con el nombre del proyecto; prioriza los que empiezan con `1.`).
+2. Detecta las fotos en `recursos_graficos/Carrusel_por_proyecto/<Nombre>/`.
+3. Convierte todo a **WebP** (quality 82) → portada en `Carrusel_Caratula_proyectos/<Nombre>.webp`, fotos en `Carrusel_por_proyecto/<Nombre>/<foto>.webp`.
+4. Elige la clase CSS del slide según la proporción de la portada: 16:9 → `p-16-9`, 3:2 → `p-3-2`, 9:16 → `p-9-16`.
+5. Inserta el `<div class="slide">` **al inicio** de `#project-slider` (a la izquierda de Biblioteca FAUADY) y la entrada del proyecto en `projectAssets` (con la coma final incluida — si falta, se rompe el JS).
+6. Deja un **backup** del HTML en `/tmp/soma_web_backup_<fecha>.html` e imprime el fragmento para pegar a mano.
+
+Opciones útiles: `--portada "ruta"` · `--fotos "ruta"` · `--al-final` · `--sin-web` · `--fuerza` (regenera los WebP).
+
+### Método manual (si prefieres pegar tú)
+1. **Convertir a WebP** (PIL, `quality=82, method=6` → ~90 % menos peso):
+   ```python
+   from PIL import Image
+   Image.open(src).convert("RGB").save(dest, "WEBP", quality=82, method=6)
+   ```
+2. **Portada** → `recursos_graficos/Carrusel_Caratula_proyectos/<Nombre>.webp`.
+3. **Fotos** → `recursos_graficos/Carrusel_por_proyecto/<Nombre>/<Foto>.webp`.
+4. **Slide** dentro de `<div class="slider" id="project-slider">`:
+   ```html
+   <div class="slide p-16-9" onclick="openModal(this)" data-title="<Nombre>"><img loading="lazy" src="../recursos_graficos/Carrusel_Caratula_proyectos/<Nombre>.webp" alt="<Nombre>"><div class="slide-title"><Nombre></div></div>
+   ```
+5. **Entrada** en `const projectAssets = { ... }` (la portada va primero, luego las fotos; **termina la entrada con `],`**):
+   ```js
+   "<Nombre>": [
+       "../recursos_graficos/Carrusel_Caratula_proyectos/<Nombre>.webp",
+       "../recursos_graficos/Carrusel_por_proyecto/<Nombre>/<Foto>.webp"
+   ],
+   ```
+
+### Reglas y trampas (importantes)
+- **`data-title` debe ser idéntico a la clave de `projectAssets`** (incluidas tildes y mayúsculas). Si no coinciden, el modal abre **sin imágenes**.
+- La proporción de las miniaturas del modal la calcula el JS solo (`t-16-9` / `t-3-2` / `t-9-16` según el ratio real de cada imagen) → no hay que declarar nada.
+- Las imágenes del carrusel usan `loading="lazy"`: solo cargan cuando el slide entra al viewport. Para probarlas, hay que desplazar el strip hasta el final (`sl.scrollLeft = sl.scrollWidth`).
+- Las portadas pueden venir **sin extensión** (`1.1 Casa Alpha`): renómbralas a `.png` para que el navegador las sirva bien.
+- En desktop el carrusel **no tiene barra de scroll**: se recorre con el efecto de proximidad (mueve el mouse a los bordes) o **arrastrando con el mouse**. La rueda vertical sigue bajando la página.
+- No tocar el bloque `@media (hover: none)` (táctil): usa `overflow-x: auto` + `scroll-snap-type: x mandatory` a propósito.
+- No uses `setPointerCapture()` en `pointerdown`: rompe el clic del slide (el `click` se dispara en el slider y el modal no abre). La captura va **por umbral** (> 6 px).
+
+### Verificación obligatoria (Puppeteer)
+```bash
+cd /tmp/opencode
+node check_all.js   # orden de slides, alcance del efecto de proximidad, modal de Casa Alpha, 4 viewports de móvil
+node final2.js     # rueda vertical (no debe atraparse), arrastre, clic limpio (modal abre), arrastre+clic (no abre)
+node resp_alpha.js # medidas de cada slide por viewport (cabe todo en landscape, sin overflow horizontal)
+```
+Antes de dar por buena la sesión, revisa que no haya errores de JS ni respuestas ≥ 400 (el **401 de `/favicon.ico`** es preexistente y no cuenta).
+
+---
+
+## Sesión: 21 Oct 2026 ✅ — Proyecto "Casa Alpha" al carrusel + arreglo del desplazamiento del carrusel en desktop (rueda vs. arrastre)
+
+### Bitácora del día
+1. **Petición de Juan**: integrar el proyecto **"Casa Alpha"** al carrusel de proyectos de la web pública (`web/Pagina Web 6.html`).
+2. **Recursos entregados** (en `recursos_graficos/`): `Carrusel_Caratula_proyectos/1.1 Casa Alpha` —portada 1672×940 PNG **sin extensión**— y `Carrusel_por_proyecto/Casa Alpha/` con 4 imágenes (*Pasillo principal*, *Recámara*, *Salón familiar*, *Terraza*).
+3. **Optimización PNG → WebP** (PIL, `quality=82, method=6`): **13.6 MB → 1.12 MB (−92 %)**. Los PNG originales se conservan. Se renombró `1.1 Casa Alpha` → `1.1 Casa Alpha.png` (sin extensión el navegador no lo servía bien).
+4. **Integración**: slide nuevo **al inicio** del carrusel (a la izquierda de Biblioteca FAUADY, como pidió Juan) + entrada `"Casa Alpha"` en `projectAssets` (5 assets: portada + 4 fotos). El modal abre con **5 thumbnails**: 4 en 16:9 y *Terraza* en 3:2 (`t-3-2`).
+5. **Bug preexistente del carrusel en desktop**: con `overflow-x: hidden` el strip de 6 slides (2567 px dentro de 1440 px de pantalla) **no tenía forma de recorrerse** — la rueda hacía scroll de página y el efecto de proximidad se quedaba pegado en el borde.
+6. **Intento descartado — `overflow-x: auto`**: el contenedor se come la rueda vertical y **la web deja de bajar** al pasar el mouse sobre el carrusel.
+7. **Solución final (desktop)**: `overflow-x: hidden` en la base + desplazamiento por JS:
+   - **Efecto de proximidad** (ya existía) con **40 px/frame** en los bordes (antes 25).
+   - **Arrastre con mouse (nuevo)**: `pointerdown/move/up`, cursor `grab`/`grabbing`, `setPointerCapture` y `dragstart` bloqueado.
+   - **Durante el arrastre la proximidad se desactiva** (`hTarget = 0`): ambos escribían `scrollLeft` y se peleaban (el arrastre solo avanzaba 20 px de 480).
+8. ⚠️ **Lección clave — `setPointerCapture()` en `pointerdown` rompe el clic**: al capturar el puntero, el evento `click` se dispara sobre el elemento capturador (el slider) y **no sobre el slide** → el `onclick="openModal(this)"` nunca corría y el modal dejaba de abrir. **La captura se activa SOLO al superar 6 px de umbral**: el clic normal sigue llegando al slide y el arrastre no abre nada.
+9. **Táctil sin cambios**: el bloque `@media (hover: none)` conserva `overflow-x: auto` + `scroll-snap-type: x mandatory` (swipe nativo con snap).
+10. **Verificación con Puppeteer** (1440×900, 834×1112, 390×844, 844×390, 667×375, 800×300, 360×640):
+    - Rueda vertical sobre el strip → **la página baja** (el carrusel ya no se come el scroll).
+    - Arrastre → `scrollLeft` 0 → **480**.
+    - Clic limpio → modal **abierto con 5 thumbs**.
+    - Arrastre + clic → el modal **no** abre (correcto).
+    - Proximidad → `scrollLeft` **1751/1751**; Casa Alpha queda visible y su modal abre con 5 thumbs.
+    - Móvil: vertical 390×844 en columna; landscape 844×390 / 667×375 / 800×300 → **todo cabe**, sin scroll horizontal ni overflow de documento.
+    - **0 errores JS** (solo el 401 preexistente de `/favicon.ico`).
+
+### Archivos creados/modificados
+- `web/Pagina Web 6.html` — slide Casa Alpha **al inicio** del carrusel, `projectAssets`, CSS de `.slider`, arrastre por JS.
+- `recursos_graficos/Carrusel_Caratula_proyectos/Casa Alpha.webp` — NUEVO (328 KB).
+- `recursos_graficos/Carrusel_Caratula_proyectos/1.1 Casa Alpha.png` — RENOMBRADO (antes `1.1 Casa Alpha`).
+- `recursos_graficos/Carrusel_por_proyecto/Casa Alpha/{Pasillo principal,Recámara,Salón familiar,Terraza}.webp` — NUEVOS (4).
+- `scripts_automatizacion/web/agregar_proyecto.py` — NUEVO. Script que convierte a WebP e inserta el proyecto en el carrusel + `projectAssets` en 1 comando.
+- `AGENTS.md`, `BITACORA_SOMA.md`, `SOMA_CORE_INDEX.md` — Actualizados (incluye la receta "cómo agregar un proyecto nuevo").
+
+### Próxima sesión
+- Revisar en el celular de Juan (A12) que el carrusel se sienta bien al arrastrar con el dedo.
+- `/favicon.ico` responde **401** — existe `recursos_graficos/favicon_soma.svg` sin enlazar en la página.
+- Decidir si se conservan los PNG originales de Casa Alpha (13.6 MB) o se dejan solo los WebP.
+- Commit/push de la sesión (web + WebP + docs).
+
+---
+
+## Sesión: 01 Oct 2026 ✅ — Diagnóstico de la alerta "db caído" (30 sep 22:15) → incidente de latencia de Supabase en us-east-1
+
+### Bitácora del día
+1. **Problema de Juan**: le llegó un correo "la base de datos online calló". Ya estaba normal, quería saber qué pasó.
+2. **Alerta encontrada** en Brevo: `⚠️ ALERTA SOMA: db caído`, entregada **30 sep 22:15:40** (única de este tipo en el historial).
+3. **Causa raíz — incidente EXTERNO de Supabase**: `w91bvbjhqf0f` *"Intermittent latency in Eastern US"* (componente **API Gateway**, región **us-east-1 = la de nuestro pooler** `aws-0-us-east-1.pooler...`), abierto **29 sep 16:26 UTC**, última actualización 30 sep 21:26 UTC (*"signs of improvement"*), **sin resolver** — hoy Supabase aparece *Partially Degraded*.
+4. **Cadena técnica**: worker (cron 5 min) → `FAILS_REQUIRED = 2` → fallos ≈22:10 y 22:15 → `psycopg2.connect(..., connect_timeout=5)` (`backend/db.py:48`) expiró por la latencia → fallback SQLite → `/keepwarm` 503 → `countFailure('db')` → alerta. Se recuperó sola; el worker limpia el contador y solo manda **1 correo por incidente**.
+5. **Descartado lo nuestro**: Render nunca cayó (si cae, la alerta es "server caído" — no la hubo); sin deploys desde el 21 sep; el keep-warm corre `SELECT 1` real cada 5 min y **el proyecto se recuperó sin reactivarlo a mano** → no estaba pausado por inactividad. Workers de Cloudflare funcionaron exactamente como se diseñaron (detectar y avisar).
+6. **Verificación en vivo**: Render `/health` → `ok`/`postgres`; worker `__health` → `ok`; pooler conecta en **1.09 s**, 7 leads intactos; `status.render.com` → *All Systems Operational*.
+7. **Decisión de Juan**: **se queda `connect_timeout=5s`** — seguir así, monitoreando mientras dure el incidente de Supabase.
+
+### Archivos creados/modificados
+- **Sin cambios en el código** (decisión: mantener el timeout en 5 s).
+- `AGENTS.md`, `BITACORA_SOMA.md` — Esta entrada.
+
+### Próxima sesión
+- Vigilar: incidente de Supabase sigue abierto → pueden llegar más alertas `db caído` por picos (avisos, no caídas reales).
+- Confirmar con Juan que la respuesta al cliente salió con `info@` visible en el campo "De".
+- Revisar `volumetria_Casa_Ejemplo.blend` en Blender GUI para verificar visualmente la compactación.
+- Rellenar datos de sitio + restricciones normativas en la UI.
+- Migrar tablas nuevas a Supabase (cuando se reestructure la BD).
+- Vincular estaciones 4+ (Conceptualización, Modelado, Visualización) con datos de la BD.
+- Lead magnet — decidir ubicación en página web.
+
+---
+
+## Sesión: 28 Sep 2026 ✅ — Alias corporativo `info@` en Gmail (envío vía SMTP Brevo) + diagnóstico de alertas "server caído" y límites Render
+
+### Bitácora del día
+1. **Problema de Juan**: un cliente usó el cotizador de la web y, al contestarle desde Gmail, el campo "Dec:" decía `habitarq85@gmail.com` en vez de la cuenta empresarial. Cloudflare Email Routing solo reenvía la **recepción** de `info@` hacia habitarq85; no sirve para **enviar**.
+2. **Solución — alias "Enviar correo como" en Gmail usando el SMTP de Brevo** (gratis, sin tocar MX ni contratar Google Workspace):
+   - Brevo → Settings → SMTP & API → **Generate SMTP Key** (es la contraseña; **NO** es la API key).
+   - Gmail → ⚙️ → Ver todos los ajustes → **Cuentas e importación** → "Enviar correo como" → Agregar: `SOMA Taller Virtual <info@soma-arquitectura.com>`.
+   - SMTP: servidor `smtp-relay.brevo.com`, puerto **587**, TLS, usuario **`b46ca7001@smtp-brevo.com`**, contraseña = SMTP Key.
+   - **Usuario correcto**: el relay dedicado que devuelve `GET /v3/account` → `relay.data.userName`. Con el email de la cuenta (`habitarq85@gmail.com`) o con `info@` da `535 Authentication failed`.
+   - Verificación: Gmail manda código a `info@...` → llega reenviado por Cloudflare a la bandeja de habitarq85 → se pega y queda verificado. Alta hecha en la web de Gmail (no en la app).
+3. **Prueba end-to-end**: correo con `From: SOMA Taller Virtual <info@...>` → evento **`delivered`** en `GET /v3/smtp/statistics/events` (refuerza la lección del 05 Ago: el 200/`sent` no basta, hay que confirmar `delivered`).
+4. **Diagnóstico de los correos "server caído"**:
+   - **1 sola alerta en todo el historial**: 26 sep 20:37 (requirió `FAILS_REQUIRED = 2` → fallos ≈ 20:27 y 20:32). Ninguna después → se recuperó sola en <40 min.
+   - **No está relacionada con el cotizador**: la cotización BIM del día fue a las **16:16** y la alerta a las **20:37** → **4 h 21 min de diferencia**. La sensación de "llegaron juntos" fue porque ambos correos se **abrieron** el 27 sep a 14:47:40 y 14:47:51 (11 s de diferencia) en la misma bandeja.
+   - Alertas "brevo caído" (10-11 sep) = las ya diagnosticadas como falsos positivos por latencia.
+   - Verificado hoy: `/health` → `ok`/`postgres` en 1.3–2.0 s, worker `__health`/`__ping` ok, `status.render.com` → *All Systems Operational*. Último deploy nuestro: 21 sep (no hubo push el 26).
+5. **Límites Render Free aclarados** (por si se agrega otro proyecto):
+   - Las **750 h son por workspace y por mes calendario**, y miden **tiempo de instancia encendida**, no visitas. Keep-warm cada 5 min → ~730 h/mes (margen ~20 h).
+   - **Un 2.º servicio Free con keep-warm** sumaría 730 + 730 → cupo agotado hacia el **día 15** y Render **suspende todos** los servicios Free hasta el 1.
+   - Otros medidores independientes: **ancho de banda 5 GB/mes** (lo mueven los visitantes; Cloudflare cachea `/`, `/web/*`, `/recursos_graficos/*` con Page Rules → casi todo sale del edge), **CPU 0.1 / RAM 512 MB** con gunicorn `--workers 2 --threads 4` = **8 peticiones simultáneas** (más que eso encola y se siente lento, no suspende), **builds 500 min/mes** (solo con deploys).
+6. **Lección de proceso**: el alias corporativo **debimos configurarlo el mismo día en que se creó `info@soma-arquitectura.com`**. Regla nueva: al crear cualquier remitente/servicio nuevo (sender Brevo, alias, buzón, canal), configurar también el **envío** y verificar `delivered`, no solo la recepción.
+
+### Archivos creados/modificados
+- **Sin cambios en el código**: fue configuración externa (Gmail + Brevo).
+- La **SMTP Key no se guarda en el repo** (vive en Brevo → Settings → SMTP & API). Usuario relay: `b46ca7001@smtp-brevo.com`.
+- `AGENTS.md`, `BITACORA_SOMA.md` — Esta entrada.
+
+### Próxima sesión
+- Confirmar con Juan que la respuesta al cliente salió con `info@` visible en el campo "De".
+- Revisar `volumetria_Casa_Ejemplo.blend` en Blender GUI para verificar visualmente la compactación.
+- Rellenar datos de sitio + restricciones normativas en la UI.
+- Migrar tablas nuevas a Supabase (cuando se reestructure la BD).
+- Vincular estaciones 4+ (Conceptualización, Modelado, Visualización) con datos de la BD.
+- Lead magnet — decidir ubicación en página web.
+
+---
+
+## Sesión: 24 Sep 2026 ✅ — CV Juan José Piña → versión offline autocontenida (imágenes + fuentes embebidas en base64)
+
+### Bitácora del día
+1. **Problema de Juan**: al enviar `curriculum_juan_pina.html` por WhatsApp, las imágenes no se veían porque las rutas eran relativas locales (`../recursos_graficos/...`), que no existen en el dispositivo del receptor. El PDF perdía los efectos visuales, así que descartamos esa vía.
+2. **Análisis**: el CV usa 26 imágenes (≈8.2 MB, 54 archivos con proyectos sin usar) + 2 fuentes Google (Unbounded + JetBrains Mono). Render Static Site era viable pero añadía dependencia de red; Juan pidió probar **base64 primero**.
+3. **Opción elegida — HTML autocontenido**: se generaron **dos** versiones de ida y vuelta hasta quedar 100% offline:
+   - `curriculum_juan_pina_offline.html` — 26 imágenes embebidas en base64 (las imágenes ya funcionan sin carpetas). **12.06 MB final**.
+   - Tras eso, se embebieron también las **14 @font-face** (Unbounded 300/400/700/900 + JetBrains Mono 300/400/600, subset latin) descargadas de Google Fonts → **cero dependencias externas**, se abre sin internet.
+4. **Verificación end-to-end** del offline: 26/26 imágenes embebidas (0 faltantes), 14 @font-face data URI, **0 referencias http(s) externas**, 0 links a Google Fonts → `100% offline: SÍ`. De un solo archivo (sin carpetas), 12.06 MB.
+5. **Copias de seguridad**: el HTML original `curriculum_juan_pina.html` quedó intacto (40K). Se creó además un duplicado `curriculum_juan_pina_offline.html` específico para compartir por WhatsApp/correo/USB.
+
+### Archivos creados/modificados
+- `Curriculum/curriculum_juan_pina_offline.html` — NUEVO. Versión autocontenida (imágenes + fuentes en base64, 12.06 MB, 0 dependencias externas).
+- `Curriculum/AGENTS.md` — Actualizado (sección Archivos + nota de rutas).
+
+### Próxima sesión
+- Confirmar que Juan ya lo mandó por WhatsApp y lo abrió en el celular (verificar que las fuentes y colores se ven bien sin internet).
+- Opcional: generar también el PDF clásico como backup para quienes prefieran ese formato.
+- Considerar si conviene además publicar el CV en Render Static Site como vínculo corto (decisión pendiente de la sesión anterior).
+
+---
+
 ## Sesión: 21 Sep 2026 ✅ — Supabase pausado por inactividad + fix keep-warm (detecta fallback SQLite)
 
 ### Bitácora del día

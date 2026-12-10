@@ -328,7 +328,23 @@ Cada estación es una sección del PROCESO DE DISEÑO 2.0. Haz clic para ver el 
     </div>
     <span id="diagrama-info">Sin datos</span>
   </div>
+  </div>
 </div>
+
+<!-- ─── GENERADOR DE VOLUMETRÍA (3.4+) ─── -->
+<div class="diagrama-section" id="volumetria-section" style="display:none;">
+  <div class="section-label">▌Generador de Volumetría — 3D Automático</div>
+  <div style="padding:12px 16px;">
+    <p style="font-size:.78rem;color:var(--text2);margin-bottom:10px;">
+      Genera la volumetría 3D del programa arquitectónico respetando la posición del diagrama de relaciones. Lee el programa de la BD y crea un archivo <code>.blend</code> con los volúmenes de cada espacio dispuestos como una sola pieza según el grafo.
+    </p>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+      <button class="btn-prog" id="btn-generar-volumetria" onclick="generarVolumetria()" style="font-size:.72rem;padding:6px 16px;">
+        🧊 GENERAR VOLUMETRÍA 3D
+      </button>
+    </div>
+    <div id="vol-status" style="font-size:.72rem;color:var(--text3);min-height:18px;"></div>
+  </div>
 </div>
 
 <!-- ============================================ -->

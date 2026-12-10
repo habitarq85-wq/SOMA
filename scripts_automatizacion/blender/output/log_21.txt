@@ -1,0 +1,63 @@
+/home/juan/.config/blender/5.1/extensions/.local/lib/python3.13/site-packages/rdflib_sqlalchemy/__init__.py:4: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import get_distribution
+/home/juan/Documentos/PROYECTO SOMA/scripts_automatizacion/blender/generar_volumetria.py:126: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes = True
+Add-on not loaded: "bl_ext.user_default.simple_wall_builder", cause: No module named 'bl_ext.user_default.simple_wall_builder'
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+
+============================================================
+  GENERADOR DE VOLUMETRÍA SOMA
+============================================================
+  Proyecto: 21
+  Modo: SQLite local
+  Variaciones: 1
+  Semilla: 1
+  Posiciones diagrama: Sí
+============================================================
+
+📂 Proyecto: Casa Ejemplo
+   Tipo: Vivienda unifamiliar
+   m²: 181.0
+   Espacios: 17
+
+📊 Programa
+   6   [Z1] Sala                 16.0 m²  → ['7', '13', '11']
+   7   [Z1] Comedor              16.0 m²  → ['8', '6', '11']
+   3   [Z1] 1/2 baño              4.0 m²  → ['13']
+   11  [Z1] Terraza              16.0 m²  → ['6', '16', '17', '1', '2', '7']
+   13  [Z1] Recibidor             6.0 m²  → ['10', '3', '6', '9']
+   16  [Z1] Piscina               6.0 m²  → ['11']
+   17  [Z1] Vestidores            6.0 m²  → ['11']
+   8   [Z2] Cocina                9.0 m²  → ['12', '7']
+   9   [Z2] Estudio               9.0 m²  → ['13']
+   12  [Z2] Cuarto de lavado      6.0 m²  → ['8', '14']
+   14  [Z2] Patio de tendido      6.0 m²  → ['12']
+   1   [Z3] Recámara Principal   16.0 m²  → ['5', '11']
+   2   [Z3] Recámara Secundaria   14.0 m²  → ['4', '11']
+   4   [Z3] Baño 1                6.0 m²  → ['2']
+   5   [Z3] Baño P                9.0 m²  → ['1']
+   10  [Z4] Cochera              30.0 m²  → ['13', '15']
+   15  [Z4] Bodega                6.0 m²  → ['10']
+
+   TOTAL PROGRAMA: 181.0 m²
+
+⚠️  Sin restricciones normativas definidas — modo abstracto
+
+🎨 Generando volumetría en Blender...
+   ✅ Diagrama (empaquetado según posición del grafo)
+Info: Saved as "volumetria_Casa_Ejemplo.blend"
+
+============================================================
+  ✅ GUARDADO: /home/juan/Documentos/PROYECTO SOMA/scripts_automatizacion/blender/output/volumetria_Casa_Ejemplo.blend
+============================================================
+  Colecciones: 1
+  Objetos totales: 17
+============================================================
+
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+Blender 5.1.1 (hash b70da489d7f4 built 2026-04-14 01:31:31)
+
+Blender quit

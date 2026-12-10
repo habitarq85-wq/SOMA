@@ -1,0 +1,116 @@
+{
+  "fuente": "Programa Municipal de Desarrollo Urbano de Mérida (PMDUM) 2017 — IMPLAN",
+  "fuente_secundaria": "Reglamento de Construcciones del Municipio de Mérida (2018)",
+  "fecha_extraccion": "2026-08-31",
+  "nota_importante": "En Mérida NO se usa CUS tradicional. El potencial de construcción se controla por COS × número de pisos permitidos. La altura máxima es doble del ancho de la vialidad (Art. 65 RCM).",
+  "zona_default": "ZCO",
+
+  "zonas": {
+    "ZCO": {
+      "nombre": "Consolidación Urbana",
+      "cos": 0.80,
+      "area_permeable_min": 0.20,
+      "frente_min_m": 7,
+      "superficie_min_m2": 133,
+      "vivienda_unifamiliar_cos_especial": 0.85,
+      "vivienda_unifamiliar_permeable": 0.15,
+      "densidad": "alta"
+    },
+    "ZCR": {
+      "nombre": "Crecimiento Urbano",
+      "cos": 0.80,
+      "area_permeable_min": 0.20,
+      "frente_min_m": 7,
+      "superficie_min_m2": 133,
+      "vivienda_unifamiliar_cos_especial": 0.85,
+      "vivienda_unifamiliar_permeable": 0.15,
+      "densidad": "alta"
+    },
+    "ZRS": {
+      "nombre": "Regeneración y Desarrollo Sustentable",
+      "cos": 0.70,
+      "area_permeable_min": 0.30,
+      "frente_min_m": 80,
+      "superficie_min_m2": 10000,
+      "densidad": "baja"
+    },
+    "ZRN": {
+      "nombre": "Conservación de Recursos Naturales",
+      "cos": 0.50,
+      "area_permeable_min": 0.50,
+      "frente_min_m": 80,
+      "superficie_min_m2": 10000,
+      "densidad": "baja"
+    },
+    "HA1": {
+      "nombre": "Habitacional Baja Densidad",
+      "cos": 0.25,
+      "area_permeable_min": 0.75,
+      "densidad": "baja"
+    },
+    "HA2": {
+      "nombre": "Habitacional Media Densidad",
+      "cos": 0.40,
+      "area_permeable_min": 0.60,
+      "densidad": "media"
+    },
+    "HA3": {
+      "nombre": "Habitacional Alta Densidad",
+      "cos": 0.50,
+      "area_permeable_min": 0.50,
+      "superficie_min_m2": 200,
+      "densidad": "alta"
+    }
+  },
+
+  "retiros": {
+    "notas": "Aplican según tipo de vialidad colindante y zona. Valores mínimos del Reglamento de Construcciones.",
+    "frontal_por_vialidad": {
+      "regional": 5.0,
+      "intercomisaria": 3.0,
+      "ciudad_a": 3.0,
+      "ciudad_b": 2.0,
+      "ciudad_c": 2.0,
+      "ciudad_d": 1.5
+    },
+    "lateral_m": 1.5,
+    "posterior_m": 1.5,
+    "esquina_por_vialidad_mayor": 3.0
+  },
+
+  "altura": {
+    "formula": "Doble del ancho de la vialidad más ancha que colinde con el predio, incluyendo aceras (Art. 65 RCM)",
+    "ejemplo_vialidad_6m": 12.0,
+    "ejemplo_vialidad_8m": 16.0,
+    "ejemplo_vialidad_10m": 20.0,
+    "predios_esquina": "Se toma la vialidad más ancha de las dos que colindan",
+    "zona_monumentos": "Alturas determinadas por INAH y Reglamento de Patrimonio Cultural"
+  },
+
+  "densidades": {
+    "baja": {"min_hab_ha": 1, "max_hab_ha": 59},
+    "media": {"min_hab_ha": 60, "max_hab_ha": 135},
+    "alta": {"min_hab_ha": 136, "max_hab_ha": 273}
+  },
+
+  "estacionamiento": {
+    "nota": "Según tabla de compatibilidad del PMDUM por zona y uso de suelo",
+    "vivienda_unifamiliar": "1 cajón por vivienda",
+    "vivienda_multifamiliar_bajo_impacto": "Según LICENCIAMIENTO (2-6 unidades)"
+  },
+
+  "formula_calculo": {
+    "area_max_construible": "superficie_terreno × COS × número_pisos",
+    "huella_max": "superficie_terreno × COS",
+    "volumen_max": "huella_max × altura_max",
+    "ejemplo": {
+      "terreno_m2": 200,
+      "zona": "ZCO",
+      "cos": 0.80,
+      "vialidad_ancho_m": 6,
+      "altura_max": 12.0,
+      "huella_max_m2": 160,
+      "volumen_max_m3": 1920
+    }
+  }
+}

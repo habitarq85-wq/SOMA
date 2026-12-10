@@ -1,5 +1,103 @@
 # MEMORIA EVOLUTIVA - SOMA TALLER VIRTUAL DE ARQUITECTURA
 
+## Sesión: 2026-10-21 — Proyecto "Casa Alpha" al carrusel + arreglo del desplazamiento del carrusel en desktop
+
+### Estado actual (cierre de día)
+**Casa Alpha ya está en la web y el carrusel de escritorio se puede recorrer.** El proyecto quedó como 6º slide del carrusel de proyectos con su modal completo (5 imágenes: portada + 4 del proyecto), y el carrusel dejó de ser un bloque inaccesible en desktop: la rueda vertical sigue bajando la página con el mouse encima, el borde acerca los slides y ahora también se puede **arrastrar con el mouse**. Todos los breakpoints (móvil vertical, landscape 844×390 / 667×375 / 800×300, tablet, desktop) quedaron verificados sin regresiones y sin errores JS.
+
+### Qué se hizo
+1. **Material de Casa Alpha recibido** en `recursos_graficos/`: portada `Carrusel_Caratula_proyectos/1.1 Casa Alpha` (PNG 1672×940 **sin extensión**) y carpeta `Carrusel_por_proyecto/Casa Alpha/` con 4 imágenes (Pasillo principal, Recámara, Salón familiar, Terraza).
+2. **Conversión PNG → WebP** (PIL `quality=82, method=6`): **13.6 MB → 1.12 MB (−92 %)**; la portada pesa 328 KB y las 4 fotos 152–251 KB. Los PNG originales se conservan. La portada se renombró a `1.1 Casa Alpha.png` porque sin extensión el navegador no la servía bien.
+3. **Integración en la web** (`web/Pagina Web 6.html`): slide `<div class="slide p-16-9" onclick="openModal(this)" data-title="Casa Alpha">` **al inicio** de `#project-slider` (a la izquierda de Biblioteca FAUADY, pedido de Juan) + entrada `"Casa Alpha"` en `projectAssets` con los 5 assets. El modal abre con 5 thumbnails: 4 en 16:9 y *Terraza* en 3:2 (`t-3-2`).
+4. **Diagnóstico del carrusel en desktop** (bug preexistente): el strip mide 2567 px en una pantalla de 1440 px. Con `overflow-x: hidden` no había forma de recorrerlo; la rueda hacía scroll de página y el efecto de proximidad se quedaba pegado en el borde.
+5. **Descartado `overflow-x: auto`**: el contenedor captura la rueda vertical y **la web deja de bajar** al pasar el mouse sobre el carrusel (falla grave de navegación).
+6. **Solución implementada**: base con `overflow-x: hidden` (la rueda queda libre) y el desplazamiento se hace por JS:
+   - proximidad con **40 px/frame** en los bordes (antes 25);
+   - **arrastre con mouse** (`pointerdown/move/up`, cursor `grab`/`grabbing`, `setPointerCapture`, `dragstart` bloqueado);
+   - la proximidad se desactiva durante el arrastre (`hTarget = 0`) porque ambos escribían `scrollLeft` y se cancelaban (el arrastre solo avanzaba 20 px de 480).
+7. ⚠️ **Lección (importante)**: **`setPointerCapture()` en `pointerdown` rompe el clic del slide** — el `click` se dispara sobre el elemento capturador (el slider), el `onclick="openModal(this)"` del slide nunca corre y el modal deja de abrir. **La captura debe activarse solo al superar el umbral (6 px)**: así el clic normal abre el modal y el arrastre no abre nada.
+8. **Táctil intacto**: `@media (hover: none)` mantiene `overflow-x: auto` + `scroll-snap-type: x mandatory` (swipe nativo con snap). Los breakpoints `max-width: 768px` y `max-height: 520px` no se tocaron.
+9. **Verificación con Puppeteer**: rueda vertical → la página baja ✓ · arrastre → `scrollLeft` 0→480 ✓ · clic limpio → modal con 5 thumbs ✓ · arrastre+clic → no abre ✓ · proximidad → 1751/1751 y Casa Alpha visible con su modal ✓ · móvil vertical en columna ✓ · landscape (844×390, 667×375, 800×300) todo cabe, sin scroll horizontal ✓ · 0 errores JS (solo el 401 heredado de `/favicon.ico`).
+10. **Pendientes detectados (no tocados)**: `/favicon.ico` → **401** aunque existe `recursos_graficos/favicon_soma.svg`; `backend/server.py:1895` calcula `max(m2 * precio_m2, 6500)` con `MINIMO_TALLER = 7000` (el mínimo canónico); falta el endpoint `/save_lead_magnet`.
+11. **Orden final pedido por Juan**: Casa Alpha quedó **al inicio** del carrusel (a la izquierda de Biblioteca FAUADY). Orden: `Casa Alpha → Biblioteca FAUADY → Hotel Telchac → Casa Alina → Casa-Taller Roma → Casona Cristi`. Verificado: el primer slide abre su modal con 5 thumbs y los 6 tamaños siguen correctos en todos los viewports.
+12. **Script reutilizable `scripts_automatizacion/web/agregar_proyecto.py`**: para que el siguiente proyecto sea una sola orden — convierte a WebP, detecta portada y fotos por convención de carpetas, elige la clase CSS del slide según la proporción, inserta el slide y la entrada de `projectAssets` (con la coma final que, si falta, rompe el JS) y deja backup del HTML en `/tmp/soma_web_backup_<fecha>.html`. Probado de punta a punta con un proyecto de prueba (insertado al inicio, modal con 3 thumbs, 0 errores JS) y luego revertido.
+13. **Receta documentada** en `AGENTS.md` (sección "🍳 RECETA RÁPIDA — Agregar un proyecto nuevo al carrusel"): método automático con el script, método manual en 5 pasos, reglas (el `data-title` debe coincidir exactamente con la clave de `projectAssets`; las miniaturas calculan su ratio solas; `loading="lazy"`; portada sin extensión) y checklist de verificación con Puppeteer.
+
+### Archivos creados/modificados
+- `web/Pagina Web 6.html` — slide Casa Alpha **al inicio** del carrusel, `projectAssets`, CSS de `.slider`, JS del arrastre.
+- `scripts_automatizacion/web/agregar_proyecto.py` — NUEVO. Script de alta de proyectos al carrusel.
+- `recursos_graficos/Carrusel_Caratula_proyectos/Casa Alpha.webp` — NUEVO.
+- `recursos_graficos/Carrusel_Caratula_proyectos/1.1 Casa Alpha.png` — RENOMBRADO.
+- `recursos_graficos/Carrusel_por_proyecto/Casa Alpha/*.webp` — NUEVOS (4).
+- `AGENTS.md`, `BITACORA_SOMA.md`, `SOMA_CORE_INDEX.md` — Actualizados (con la receta de alta de proyectos).
+
+### Próxima sesión
+- Revisar el carrusel en el celular de Juan (A12).
+- Enlazar el favicon (`favicon_soma.svg`) para eliminar el 401.
+- Unificar el mínimo del taller (`6500` → `7000`) en `backend/server.py`.
+- Commit/push de la sesión.
+
+---
+
+## Sesión: 2026-10-01 — Diagnóstico de la alerta "db caído" (30 sep 22:15): incidente de latencia de Supabase en us-east-1
+
+### Estado actual (cierre de día)
+**La alerta no fue culpa nuestra.** El correo `⚠️ ALERTA SOMA: db caído` (30 sep 22:15, única del historial de este tipo) lo disparó un **incidente oficial de Supabase: "Intermittent latency in Eastern US"** (componente API Gateway, región **us-east-1 = la de nuestro pooler**), abierto el **29 sep 16:26 UTC y todavía sin resolver** (última actualización 30 sep 21:26 UTC, *"signs of improvement"*; hoy Supabase sigue en *Partially Degraded*). Picos de latencia → el `connect_timeout=5s` de `db.py` expiró 2 veces seguidas → fallback SQLite → `/keepwarm` 503 → alerta. Se recuperó sola (1 correo por incidente, contador limpiado al volver a `ok`).
+
+Verificado hoy: Render `/health` → `ok`/`postgres`, worker `__health` → `ok`, pooler conecta en 1.09 s con 7 leads intactos. Render sin incidentes en esa ventana; sin deploys nuestros desde el 21 sep. **Decisión de Juan: se queda el timeout en 5s** (seguir monitoreando mientras dure el incidente de Supabase).
+
+### Qué se hizo
+1. **Historial de Brevo** (`GET /v3/smtp/statistics/events`): localizada la alerta `db caído` el 30 sep 22:15:40; ningún otro correo de alerta en esa ventana → el servidor Render nunca cayó (si cae, la alerta es "server caído").
+2. **Lógica de la alerta** (`workers/keep-warm/src/index.js`): `FAILS_REQUIRED = 2` → fallos ≈22:10 y 22:15. Tres vías que producen `db caído`: `checks.db != ok`, `db_backend != postgres`, o `/keepwarm` 503 — todas derivan de que la conexión a Supabase no contestó en 5 s (`psycopg2.connect(..., connect_timeout=5)`, `backend/db.py:48`).
+3. **Descartado el uso propio**: el keep-warm ejecuta `SELECT 1` real cada 5 min (genera actividad en Supabase); si el proyecto estuviera pausado por inactividad (como el 21 sep) habría hecho falta reactivarlo a mano, pero **se recuperó solo**. Workers y Render operaron correctamente.
+4. **Cruzado con status pages**: Supabase incident `w91bvbjhqf0f` (us-east-1) cubre exactamente la ventana; Render sin incidentes el 30 sep.
+
+### Archivos modificados
+- Sin cambios en el código (decisión: mantener `connect_timeout=5s`).
+- `AGENTS.md`, `BITACORA_SOMA.md` — esta entrada.
+
+### Pendientes
+- **Vigilar**: el incidente de Supabase sigue abierto → pueden llegar más alertas `db caído` por picos (son avisos, no caídas reales).
+- Confirmar con Juan que su respuesta al cliente salió con `info@` visible.
+- Revisar `volumetria_Casa_Ejemplo.blend` en Blender GUI para verificar compactación.
+- Rellenar datos de sitio + restricciones normativas en la UI.
+- Migrar tablas nuevas a Supabase.
+- Vincular estaciones 4+ del Algoritmo SOMA con datos de la BD.
+- Lead magnet — decidir ubicación en página web.
+
+---
+
+## Sesión: 2026-09-28 — Alias corporativo info@ en Gmail + diagnóstico de alertas y límites Render
+
+### Estado actual (cierre de día)
+**Respuestas de correo salen con cara de empresa.** Configurado el alias `SOMA Taller Virtual <info@soma-arquitectura.com>` en Gmail de habitarq85 usando el SMTP de Brevo (`smtp-relay.brevo.com:587`, usuario relay `b46ca7001@smtp-brevo.com`, contraseña = SMTP Key). Prueba enviada y confirmada como `delivered` en Brevo. **Debió hacerse el día que se creó `info@`** — anotado como lección de proceso.
+
+Además: diagnosticadas las alertas "server caído" (1 sola, aislada, no relacionada con el cotizador) y aclarado el criterio de los 750 h/mes de Render.
+
+### Qué se hizo
+1. **Contexto**: cliente usó el cotizador → notificación llega a habitarq85 → al responder, el cliente veía `habitarq85@gmail.com`. Cloudflare Email Routing solo reenvía la recepción de `info@`, no permite enviar.
+2. **Alta del alias en Gmail** (web, no app): Ajustes → Ver todos los ajustes → Cuentas e importación → "Enviar correo como" → `info@soma-arquitectura.com`. Campos SMTP: `smtp-relay.brevo.com` / puerto **587** / TLS / usuario **`b46ca7001@smtp-brevo.com`** / contraseña = SMTP Key de Brevo (Settings → SMTP & API). Código de verificación a `info@` llegó reenviado por Cloudflare a la bandeja y se confirmó.
+3. **Usuario correcto**: el relay dedicado de `GET /v3/account` → `relay.data.userName`. Con `habitarq85@gmail.com` o con `info@` falla con `535 Authentication failed`.
+4. **Prueba end-to-end**: `From: SOMA Taller Virtual <info@...>` → `delivered` en `GET /v3/smtp/statistics/events`. (Regla del 05 Ago: nunca confiar en el 200; verificar `delivered`.)
+5. **Diagnóstico alertas "server caído"**: 1 sola en el historial (26 sep 20:37, tras 2 fallos consecutivos ≈20:27/20:32), sin repetición → recuperación sola <40 min. Cotización BIM del mismo día fue 16:16 → **4 h 21 min antes**, así que **no están relacionadas**; la impresión de simultaneidad venía de haber abierto los dos correos el 27 sep con 11 s de diferencia. Hoy todo ok: `/health` postgres 1.3-2.0 s, worker ok, Render sin incidentes, último deploy nuestro el 21 sep.
+6. **Límites Render Free**: 750 h **por workspace/mes** contando **tiempo encendido**, no visitas → keep-warm = ~730 h/mes (margen ~20 h). Un 2.º servicio Free con keep-warm agotaría el cupo hacia el día 15 y suspendería **todos** hasta el 1. Otros medidores: 5 GB de ancho de banda/mes (visitantes; Cloudflare cachea estáticos), 0.1 CPU / 512 MB con gunicorn 2×4 = 8 peticiones simultáneas, 500 min de build/mes.
+7. **Lección de proceso**: al crear cualquier remitente o servicio nuevo (sender, alias, buzón, canal), configurar desde el inicio también el **envío** y probar `delivered`.
+
+### Archivos modificados
+- Sin cambios en el código (configuración externa Gmail + Brevo).
+- La SMTP Key **no** se guarda en el repo; vive en el panel de Brevo.
+- `AGENTS.md`, `BITACORA_SOMA.md` — esta entrada.
+
+### Pendientes
+- Confirmar con Juan que su respuesta al cliente salió con `info@` visible.
+- Revisar `volumetria_Casa_Ejemplo.blend` en Blender GUI para verificar compactación.
+- Rellenar datos de sitio + restricciones normativas en la UI.
+- Migrar tablas nuevas a Supabase.
+- Vincular estaciones 4+ del Algoritmo SOMA con datos de la BD.
+- Lead magnet — decidir ubicación en página web.
+
+---
+
 ## Sesión: 2026-09-21 — Supabase pausado + fix keep-warm (detecta fallback SQLite)
 
 ### Estado actual (cierre de día)

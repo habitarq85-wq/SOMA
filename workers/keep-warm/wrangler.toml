@@ -1,0 +1,7 @@
+name = "soma-keep-warm"
+main = "src/index.js"
+compatibility_date = "2026-06-26"
+account_id = "4f8d4a0888eb26a665c022e0bc84f7db"
+
+[triggers]
+crons = ["*/5 * * * *"]

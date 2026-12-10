@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>SOMA Post 3</title><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0a;display:flex;justify-content:center;align-items:center;min-height:100vh;font-family:Georgia,'Times New Roman',serif}
+.post{width:800px;height:800px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:60px}
+.post::before{content:"";position:absolute;inset:0;background:url('../../recursos_graficos/Carrusel_por_proyecto/Casa-Taller Roma/Lateral.webp') center/cover no-repeat;filter:brightness(0.5) saturate(0.75)}
+.post::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,0.85) 0%,rgba(10,10,10,0.35) 50%,rgba(10,10,10,0.9) 100%)}
+.label{font-family:'Courier New',monospace;font-size:11px;text-transform:uppercase;letter-spacing:4px;color:#d45e2c;margin-bottom:20px;position:relative;z-index:1}
+h1{color:#f4f1ee;font-size:34px;font-weight:700;text-align:center;line-height:1.2;letter-spacing:2px;max-width:650px;position:relative;z-index:1;text-shadow:0 2px 20px rgba(0,0,0,0.6)}
+.accent{color:#d45e2c}
+.divider{width:40px;height:2px;background:#d45e2c;margin:20px 0;position:relative;z-index:1}
+.list{text-align:left;margin-top:15px;max-width:550px;position:relative;z-index:1}
+.list li{font-family:'Courier New',monospace;font-size:17px;color:#f4f1ee;line-height:2.2;list-style:none;padding-left:30px;position:relative;text-shadow:0 1px 8px rgba(0,0,0,0.8)}
+.list li::before{content:"→";color:#d45e2c;position:absolute;left:0}
+.sub{font-family:'Courier New',monospace;font-size:14px;color:#ddd;text-align:center;line-height:1.6;max-width:580px;margin-top:25px;position:relative;z-index:1;text-shadow:0 1px 10px rgba(0,0,0,0.7)}
+.bottom-text{font-family:'Courier New',monospace;font-size:11px;color:rgba(244,241,238,0.5);letter-spacing:2px;text-transform:uppercase;position:absolute;bottom:30px;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,0.6)}
+.info{font-family:'Courier New',monospace;font-size:10px;color:rgba(244,241,238,0.35);letter-spacing:1px;position:absolute;bottom:10px;z-index:1;text-shadow:0 1px 8px rgba(0,0,0,0.6);text-align:center;width:100%;left:0;right:0}
+</style></head><body>
+<div class="post">
+  <span class="label">¿Lo sabías?</span>
+  <h1>Arquitecto vs<br>Maestro de obra:<br><span class="accent">¿cuándo necesitas cada uno?</span></h1>
+  <div class="divider"></div>
+  <ul class="list">
+    <li>El maestro de obra <em>ejecuta</em></li>
+    <li>El arquitecto <em>diseña, calcula, coordina</em></li>
+  </ul>
+  <p class="sub">¿Puede el maestro construir solo tu casa? Sí. ¿Va a quedarte como lo imaginaste? Probablemente no.</p>
+  <span class="bottom-text">SOMA — Taller Virtual de Arquitectura · Mérida</span>
+  <p class="info">info@soma-arquitectura.com · soma-arquitectura.com</p>
+</div>
+</body></html>

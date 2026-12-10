@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOMA — Contenido Instagram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; gap: 60px; font-family: Georgia, 'Times New Roman', serif; }
+  .post { width: 800px; height: 800px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 60px; }
+  .post::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,10,0.85) 0%, rgba(10,10,10,0.3) 50%, rgba(10,10,10,0.9) 100%); }
+  .post .label { font-family: 'Courier New', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 4px; color: #d45e2c; margin-bottom: 20px; position: relative; z-index: 1; }
+  .post h1 { color: #f4f1ee; font-size: 38px; font-weight: 700; text-align: center; line-height: 1.2; letter-spacing: 2px; max-width: 650px; position: relative; z-index: 1; text-shadow: 0 2px 20px rgba(0,0,0,0.6); }
+  .post h1 .accent { color: #d45e2c; }
+  .post .divider { width: 40px; height: 2px; background: #d45e2c; margin: 20px 0; position: relative; z-index: 1; }
+  .post .sub { font-family: 'Courier New', monospace; font-size: 15px; color: #f4f1ee; text-align: center; line-height: 1.6; margin-top: 20px; max-width: 580px; position: relative; z-index: 1; text-shadow: 0 1px 10px rgba(0,0,0,0.7); }
+  .post .list { text-align: left; margin-top: 15px; max-width: 550px; position: relative; z-index: 1; }
+  .post .list li { font-family: 'Courier New', monospace; font-size: 16px; color: #f4f1ee; line-height: 2.2; list-style: none; padding-left: 30px; position: relative; text-shadow: 0 1px 8px rgba(0,0,0,0.8); }
+  .post .list li::before { content: "→"; color: #d45e2c; position: absolute; left: 0; }
+  .post .highlight { color: #d45e2c; font-family: 'Courier New', monospace; font-size: 15px; letter-spacing: 1px; margin-top: 25px; text-align: center; position: relative; z-index: 1; text-shadow: 0 1px 10px rgba(0,0,0,0.6); }
+  .post .bottom-text { font-family: 'Courier New', monospace; font-size: 11px; color: rgba(244,241,238,0.5); letter-spacing: 2px; text-transform: uppercase; position: absolute; bottom: 30px; z-index: 1; text-shadow: 0 1px 8px rgba(0,0,0,0.6); text-align: center; }
+  .post .info { font-family: 'Courier New', monospace; font-size: 10px; color: rgba(244,241,238,0.35); letter-spacing: 1px; position: absolute; bottom: 10px; z-index: 1; text-shadow: 0 1px 8px rgba(0,0,0,0.6); text-align: center; width: 100%; left: 0; right: 0; }
+  .post .tip { font-family: 'Courier New', monospace; font-size: 12px; color: #d45e2c; text-align: center; margin-top: 20px; line-height: 1.5; max-width: 500px; position: relative; z-index: 1; text-shadow: 0 1px 8px rgba(0,0,0,0.6); letter-spacing: 0.5px; }
+  .post .footer-swipe { font-family: 'Courier New', monospace; font-size: 11px; color: rgba(244,241,238,0.5); letter-spacing: 2px; text-transform: uppercase; position: absolute; bottom: 30px; z-index: 1; text-shadow: 0 1px 8px rgba(0,0,0,0.6); display: flex; align-items: center; gap: 8px; }
+
+  .caption-box { width: 800px; background: #141414; border: 1px solid #222; border-radius: 8px; padding: 25px 30px; margin-top: -40px; }
+  .caption-box h3 { font-family: 'Courier New', monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 3px; color: #d45e2c; margin-bottom: 10px; }
+  .caption-box .text { font-family: Georgia, serif; font-size: 15px; color: #ccc; line-height: 1.6; white-space: pre-wrap; }
+  .caption-box .hashtags { font-family: 'Courier New', monospace; font-size: 12px; color: #666; margin-top: 10px; white-space: pre-wrap; }
+
+  .post-number { font-family: 'Courier New', monospace; font-size: 11px; color: #444; letter-spacing: 2px; margin-bottom: 5px; text-transform: uppercase; }
+
+  @media (max-width: 850px) { .post { width: 100%; height: auto; aspect-ratio: 1/1; padding: 40px 30px; } .post h1 { font-size: 28px; } .caption-box { width: 100%; } }
+</style>
+</head>
+<body>
+
+<!-- POST 1 — Slide 1 -->
+<div class="post-number">Post 1/4 — Slide 1 de 2 (Carrusel)</div>
+<div class="post" style="background:url('../Carrusel_por_proyecto/Casa Alina/Fachada.webp') center/cover no-repeat;filter:brightness(0.6)">
+  <div class="post" style="background:none;padding:0;filter:none;position:absolute;inset:0">
+    <span class="label">Guía gratuita · 1/2</span>
+    <h1>5 errores al construir<br>tu <span class="accent">primera casa</span></h1>
+    <div class="divider"></div>
+    <ul class="list">
+      <li>Construir sin plano completo</li>
+      <li>Elegir al más barato sin ver su trabajo</li>
+      <li>No considerar cómo vives realmente</li>
+      <li>Cambiar decisiones en obra</li>
+      <li>No tener presupuesto de contingencia</li>
+    </ul>
+    <p class="footer-swipe" style="position:absolute;bottom:30px;left:0;right:0;display:flex;justify-content:center;gap:8px;"><span style="color:#d45e2c;font-size:14px;">←</span> Desliza para la parte 2 <span style="color:#d45e2c;font-size:14px;">→</span></p>
+    <p class="info" style="bottom:10px;">info@soma-arquitectura.com · soma-arquitectura.com</p>
+  </div>
+</div>
+<div class="caption-box">
+  <h3>Caption (para ambas slides)</h3>
+  <div class="text">10 errores al construir tu primera casa (y cómo evitarlos)
+
+Hacemos equipo con quienes construyen por primera vez en Mérida, y estos son los errores que más vemos repetir:
+
+1. Construir sin plano completo
+2. Elegir al más barato sin ver su trabajo
+3. No considerar cómo vives realmente
+4. Cambiar decisiones en obra
+5. No tener presupuesto de contingencia
+6. No investigar normativas locales
+7. Elegir materiales sin asesoría
+8. Ignorar la orientación del sol y viento
+9. No dejar espacio para imprevistos
+10. No contratar supervisión profesional
+
+La buena noticia: todos se pueden evitar con la asesoría correcta desde el inicio.
+
+¿Ya tienes terreno? Cuéntanos en los comentarios qué es lo que más te preocupa de construir.</div>
+  <div class="hashtags">#ArquitecturaMérida #ConstruirEnMérida #PrimeraCasa #DiseñoDeCasas #CasaPropia #SOMATallerVirtual #Yucatán</div>
+</div>
+
+<!-- POST 1 — Slide 2 -->
+<div class="post-number">Post 1/4 — Slide 2 de 2 (Carrusel)</div>
+<div class="post" style="background:url('../Carrusel_por_proyecto/Casa Alina/Sala.webp') center/cover no-repeat;filter:brightness(0.6)">
+  <div class="post" style="background:none;padding:0;filter:none;position:absolute;inset:0">
+    <span class="label">Guía gratuita · 2/2</span>
+    <h1 style="font-size:32px;">5 errores más al construir<br>tu <span class="accent">primera casa</span></h1>
+    <div class="divider"></div>
+    <ul class="list">
+      <li>No investigar normativas locales</li>
+      <li>Elegir materiales sin asesoría</li>
+      <li>Ignorar la orientación del sol y viento</li>
+      <li>No dejar espacio para imprevistos</li>
+      <li>No contratar supervisión profesional</li>
+    </ul>
+    <p class="tip">La buena noticia: todos se pueden evitar con la asesoría correcta desde el inicio.</p>
+    <p class="footer-swipe" style="position:absolute;bottom:30px;left:0;right:0;display:flex;justify-content:center;gap:8px;"><span style="color:#d45e2c;font-size:14px;">←</span> Desliza para volver al inicio</p>
+    <p class="info" style="bottom:10px;">info@soma-arquitectura.com · soma-arquitectura.com</p>
+  </div>
+</div>
+
+<!-- POST 2 -->
+<div class="post-number">Post 2/4 — Filosofía</div>
+<div class="post" style="background:url('../Carrusel_por_proyecto/Biblioteca FAUADY/Claustro.webp') center/cover no-repeat;filter:brightness(0.55)">
+  <div class="post" style="background:none;padding:0;filter:none;position:absolute;inset:0">
+    <span class="label">Filosofía SOMA</span>
+    <h1>Lo protocolario<br>se <span class="accent">programa</span>,<br>lo creativo se <span class="accent">libera</span></h1>
+    <div class="divider"></div>
+    <p class="sub">Automatizamos todo lo que puede ser calculado, medido, repetido. Para concentrarnos en lo que realmente importa: diseñar espacios que sean tuyos.</p>
+    <span class="bottom-text">SOMA — Taller Virtual de Arquitectura · Mérida</span>
+    <p class="info">info@soma-arquitectura.com · soma-arquitectura.com</p>
+  </div>
+</div>
+<div class="caption-box">
+  <h3>Caption</h3>
+  <div class="text">Lo protocolario se programa, lo creativo se libera.
+
+En SOMA creemos que la tecnología no debería reemplazar al diseñador, sino liberarlo para hacer lo que importa: crear espacios con alma.
+
+Automatizamos lo técnico —cálculos, normativas, procesos repetitivos— y nos dedicamos a lo sublime: entender cómo vives, qué necesitas y cómo traducirlo a una casa que realmente sea tuya.
+
+No somos un producto de fábrica. Somos un Taller de Diseño que usa la tecnología como exoesqueleto.
+
+📍 Mérida, Yucatán</div>
+  <div class="hashtags">#ArquitecturaMérida #FilosofíaDeDiseño #DiseñoArquitectónico #TallerVirtual #SOMATallerVirtual #ArquitecturaYucatán</div>
+</div>
+
+<!-- POST 3 -->
+<div class="post-number">Post 3/4 — Educativo</div>
+<div class="post" style="background:url('../Carrusel_por_proyecto/Casa-Taller Roma/Lateral.webp') center/cover no-repeat;filter:brightness(0.55)">
+  <div class="post" style="background:none;padding:0;filter:none;position:absolute;inset:0">
+    <span class="label">¿Lo sabías?</span>
+    <h1 style="font-size:34px;">Arquitecto vs<br>Maestro de obra:<br><span class="accent">¿cuándo necesitas cada uno?</span></h1>
+    <div class="divider"></div>
+    <ul class="list">
+      <li>El maestro de obra <em>ejecuta</em></li>
+      <li>El arquitecto <em>diseña, calcula, coordina</em></li>
+    </ul>
+    <p class="sub" style="font-size:14px;color:#ddd;margin-top:25px;">¿Puede el maestro construir solo tu casa? Sí.<br>¿Va a quedarte como lo imaginaste? Probablemente no.</p>
+    <span class="bottom-text">SOMA — Taller Virtual de Arquitectura · Mérida</span>
+    <p class="info">info@soma-arquitectura.com · soma-arquitectura.com</p>
+  </div>
+</div>
+<div class="caption-box">
+  <h3>Caption</h3>
+  <div class="text">Arquitecto vs maestro de obra: ¿cuándo necesitas cada uno?
+
+El maestro de obra es quien ejecuta: sabe construir, conoce materiales, coordina oficios.
+
+El arquitecto es quien diseña: entiende cómo vives, distribuye espacios, calcula estructuras, gestiona permisos, coordina ingenierías.
+
+¿Necesitas a los dos? Sí. Pero en orden correcto: primero el diseño, después la obra.
+
+Construir sin plano es como viajar sin mapa. Llegas, pero no sabes si era el lugar correcto.
+
+¿Tú ya tienes proyecto arquitectónico o estás en esa decisión?</div>
+  <div class="hashtags">#ArquitecturaMérida #ConstruirEnMérida #MaestroDeObra #Arquitecto #PrimeraCasa #ConsejosDeConstrucción #SOMATallerVirtual</div>
+</div>
+
+<!-- POST 4 -->
+<div class="post-number">Post 4/4 — Proceso + Proyecto</div>
+<div class="post" style="background:url('../Carrusel_por_proyecto/Casona Cristi/Tragaluz.webp') center/cover no-repeat;filter:brightness(0.55)">
+  <div class="post" style="background:none;padding:0;filter:none;position:absolute;inset:0">
+    <span class="label">El proceso SOMA</span>
+    <h1 style="font-size:36px;">De la idea a los planos<br>en <span class="accent">10 pasos</span></h1>
+    <div class="divider"></div>
+    <p class="sub" style="font-size:14px;color:#ddd;margin-bottom:15px;">No necesitas saber de arquitectura para diseñar tu casa. Te guiamos paso a paso.</p>
+    <ul class="list">
+      <li>1. Recepción e investigación</li>
+      <li>2. Análisis del sitio y del usuario</li>
+      <li>3. Conceptualización</li>
+      <li>4. Modelado y visualización</li>
+    </ul>
+    <p class="highlight" style="font-size:12px;margin-top:18px;">+ 6 pasos más que completan tu proyecto</p>
+    <span class="bottom-text">SOMA — Taller Virtual de Arquitectura · Mérida</span>
+    <p class="info">info@soma-arquitectura.com · soma-arquitectura.com</p>
+  </div>
+</div>
+<div class="caption-box">
+  <h3>Caption</h3>
+  <div class="text">De la idea a los planos en 10 pasos.
+
+Construir tu primera casa puede ser abrumador. Por eso cada paso está planeado:
+
+1. Recepción — te escuchamos
+2. Investigación — entendemos tu terreno y tu contexto
+3. Análisis — procesamos la información
+4. Conceptualización — exploramos posibilidades
+5. Modelado — damos forma a la idea
+6. Visualización — ves tu proyecto antes de construirlo
+7. Evaluación — ajustamos contigo
+8. Anteproyecto — planos formales
+9. Planos técnicos — listos para construir
+10. Coordinación — todo en orden
+
+Tú solo tienes que disfrutar el proceso. Del resto nos encargamos nosotros.
+
+¿En qué paso estás tú?</div>
+  <div class="hashtags">#ProcesoDeDiseño #ArquitecturaMérida #ConstruirTuCasa #DiseñoArquitectónico #Planos #SOMATallerVirtual #MéridaYucatán</div>
+</div>
+
+</body>
+</html>

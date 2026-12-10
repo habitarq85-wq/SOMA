@@ -50,7 +50,8 @@ function showSection(n){
   window.location.hash='sec-'+n;
   if(n===1) renderContactoReal();
   if(n===2) renderImmersionReal();
-  if(n===3) { renderProgramaReal(); }
+  if(n===3) { renderProgramaReal(); toggleVolumetriaSection(true); }
+  if(n!==3) toggleVolumetriaSection(false);
   if(n===10) renderKanbanDashboard();
 }
 
@@ -749,6 +750,8 @@ async function renderDiagramaRelaciones(proyectoId, zona){
   let savedPos = {};
   try{ savedPos = JSON.parse(localStorage.getItem(savedKey)||'{}'); }catch(e){}
 
+  const hasSavedPos = Object.keys(savedPos).length > 0;
+
   const nodeData = res.nodes.map(n => {
     const pos = savedPos[n.id];
     return {
@@ -770,19 +773,24 @@ async function renderDiagramaRelaciones(proyectoId, zona){
   try {
     diagramaNetwork = new vis.Network(canvas, { nodes: nodeData, edges: edgeData }, {
       physics: {
-        enabled: true, solver: 'barnesHut',
-        barnesHut: { gravitationalConstant: -800, centralGravity: 0.2, springLength: 150, springConstant: 0.03, damping: 0.6 },
-        stabilization: { iterations: 30 }
+        enabled: !hasSavedPos, solver: 'barnesHut',
+        barnesHut: { gravitationalConstant: -2000, centralGravity: 0.1, springLength: 200, springConstant: 0.02, damping: 0.5 },
+        stabilization: { iterations: hasSavedPos ? 0 : 100 }
       },
-      layout: { improvedLayout: true, randomSeed: 42 },
+      layout: { improvedLayout: !hasSavedPos, randomSeed: 42 },
       interaction: { hover: true, tooltipDelay: 200, navigationButtons: true, keyboard: true },
       configure: { enabled: false }
     });
-    diagramaNetwork.once('stabilizationIterationsDone', function(){
+    if(hasSavedPos){
       diagramaNetwork.setOptions({ physics: { enabled: false } });
       diagramaNetwork.fit();
-      guardarPosicionesDiagrama();
-    });
+    } else {
+      diagramaNetwork.once('stabilizationIterationsDone', function(){
+        diagramaNetwork.setOptions({ physics: { enabled: false } });
+        diagramaNetwork.fit();
+        guardarPosicionesDiagrama();
+      });
+    }
     diagramaNetwork.on('dragEnd', function(){ guardarPosicionesDiagrama(); });
     diagramaNetwork.on('zoom', function(){ guardarPosicionesDiagrama(); });
     if(info) info.textContent = res.nodes.length + ' espacios · ' + res.edges.length + ' relaciones';
@@ -808,7 +816,33 @@ function guardarPosicionesDiagrama(){
 function resetDiagrama(){
   const z = parseInt(document.getElementById('diagrama-zona-filter')?.value||'0');
   const key = 'soma_diagrama_' + PROYECTO_ACTUAL + '_zona_' + z;
+  const edgesKey = 'soma_diagrama_edges_' + PROYECTO_ACTUAL + '_zona_' + z;
   localStorage.removeItem(key);
+  localStorage.removeItem(edgesKey);
+
+  // Desconectar todos los nodos (borrar todas las relaciones)
+  const programa = DATOS_PROYECTO?.programa;
+  if(programa){
+    const promises = [];
+    programa.forEach(e => {
+      const rels = (()=>{try{return JSON.parse(e.relacion_directa||'[]');}catch{return [];}})();
+      if(rels.length > 0){
+        promises.push(
+          fetch('/programa/espacio/'+e.id+'/relaciones', {
+            method: 'PUT', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ relaciones: [] })
+          }).then(()=>{
+            e.relacion_directa = JSON.stringify([]);
+          })
+        );
+      }
+    });
+    Promise.all(promises).then(()=>{
+      renderProgramaRelaciones();
+      if(PROYECTO_ACTUAL) renderDiagramaRelaciones(PROYECTO_ACTUAL, z);
+    });
+    return;
+  }
   if(PROYECTO_ACTUAL) renderDiagramaRelaciones(PROYECTO_ACTUAL, z);
 }
 
@@ -873,6 +907,66 @@ function exportDiagramaPDF(){
   doc.text(new Date().toLocaleDateString(), pw - 30, ph - 5);
 
   doc.save('diagrama_soma_' + PROYECTO_ACTUAL + '.pdf');
+}
+
+// ─── GENERADOR DE VOLUMETRÍA 3D ───
+
+async function generarVolumetria(){
+  if(!PROYECTO_ACTUAL){ alert('Selecciona un proyecto primero.'); return; }
+  const status = document.getElementById('vol-status');
+
+  let posiciones = {};
+  if(diagramaNetwork){
+    const pos = diagramaNetwork.getPositions();
+    for(const [id, p] of Object.entries(pos)){
+      posiciones[id] = { x: p.x, y: p.y };
+    }
+  }
+
+  status.innerHTML = '⏳ Ejecutando Blender en background...';
+  status.style.color = 'var(--accent)';
+
+  try {
+    const res = await fetch(`/generar_volumetria/${PROYECTO_ACTUAL}`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ variaciones: 1, semilla: 1, posiciones })
+    });
+    const data = await res.json();
+    if(data.status === 'started'){
+      status.innerHTML = `⏳ Generando volumetría... Espera ~30s`;
+      status.style.color = 'var(--accent)';
+      let intentos = 0;
+      const intervalo = setInterval(async () => {
+        intentos++;
+        try {
+          const chk = await fetch(`/output_existe/${PROYECTO_ACTUAL}`);
+          const info = await chk.json();
+          if(info.existe){
+            clearInterval(intervalo);
+            status.innerHTML = `✅ <b>Volumetría generada</b> — ${info.tamano} — <code>${info.archivo}</code>`;
+            status.style.color = '#4caf50';
+          } else if(intentos > 20){
+            clearInterval(intervalo);
+            status.innerHTML = `⚠️ Tardó demasiado. Revisa la terminal.`;
+            status.style.color = '#ff9800';
+          }
+        } catch(e){}
+      }, 3000);
+    } else {
+      status.innerHTML = `❌ ${data.message || 'Error desconocido'}`;
+      status.style.color = '#f44336';
+    }
+  } catch(e){
+    status.innerHTML = `❌ Error de red: ${e.message}`;
+    status.style.color = '#f44336';
+  }
+}
+
+// Mostrar sección de volumetría cuando estamos en estación 3
+function toggleVolumetriaSection(show){
+  const el = document.getElementById('volumetria-section');
+  if(el) el.style.display = show ? 'block' : 'none';
 }
 
 document.addEventListener('DOMContentLoaded',()=>{

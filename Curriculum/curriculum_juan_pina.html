@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Currículum — Juan José Piña May | Maestro en Arquitectura</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;700;900&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --paper: #f4f1ee;
+            --accent: #d45e2c;
+            --accent-dim: rgba(212, 94, 44, 0.15);
+            --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { background: var(--bg); }
+        body {
+            min-height: 100vh; width: 100%; overflow-x: hidden;
+            background: var(--bg); color: var(--paper);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ===== PRINT STYLES ===== */
+        @media print {
+            @page { size: A4; margin: 20mm 18mm 15mm 18mm; }
+            body { background: #fff !important; color: #111 !important; font-size: 8.5pt; }
+            :root { --bg: #fff; --paper: #111; --accent: #d45e2c; }
+            html { background: #fff !important; }
+            .page-break { page-break-before: always; }
+            .cv-page, .portfolio-page {
+                min-height: auto !important; height: auto !important;
+                padding: 0 !important;
+                background: #fff !important;
+            }
+            .no-print, .nav, .lightbox, .bg-keyword, .footer { display: none !important; }
+            a { text-decoration: none; color: #111; }
+            .project-card { page-break-inside: avoid; margin-bottom: 14px; gap: 20px !important; }
+            .hero-section { min-height: auto !important; padding: 0 0 10px 0 !important; gap: 24px !important; }
+            .portrait-frame { width: 140px !important; height: 186px !important; }
+            .portrait-frame img { filter: none !important; }
+            .timeline-section { margin-bottom: 20px !important; }
+            .timeline { padding-left: 36px !important; }
+            .timeline-node { padding-bottom: 18px !important; }
+            .timeline-node .dot { width: 10px !important; height: 10px !important; left: -28px !important; }
+            .timeline-node.current .dot { width: 12px !important; height: 12px !important; left: -29px !important; }
+            .timeline-node .dot, .timeline::before { background: #d45e2c !important; border-color: #fff !important; }
+            .skill-tag { border-color: #ccc !important; color: #333 !important; background: transparent !important; font-size: 0.45rem !important; padding: 3px 8px !important; }
+            .project-image img { filter: grayscale(0) !important; opacity: 1 !important; transform: none !important; height: 180px !important; }
+            .contact-bar { border-color: #ccc !important; margin-top: 20px !important; }
+            .section-label { color: #d45e2c !important; font-size: 0.5rem !important; }
+            .fade-in, .fade-in-left, .fade-in-right { opacity: 1 !important; transform: none !important; }
+            .project-image { border: 1px solid #ddd !important; }
+            .project-info .project-desc { color: #333 !important; font-size: 0.55rem !important; line-height: 1.6 !important; }
+            .project-info .project-desc em { color: #111 !important; }
+            .project-info h3 { font-size: 0.85rem !important; margin-bottom: 6px !important; }
+            .project-info .project-type { font-size: 0.45rem !important; }
+            .hero-text .name { font-size: 1.8rem !important; }
+            .hero-text .title { font-size: 0.65rem !important; }
+            .hero-text .philosophy { color: #444 !important; border-left-color: #d45e2c !important; font-size: 0.55rem !important; }
+            .hero-text .philosophy em { color: #d45e2c !important; }
+            .tl-concept { color: #666 !important; font-size: 0.5rem !important; }
+            .tl-institution { color: #555 !important; }
+            .tl-role { font-size: 0.65rem !important; }
+            .tl-year { font-size: 0.45rem !important; }
+            .skills-list li { color: #333 !important; border-bottom-color: #eee !important; font-size: 0.55rem !important; padding: 4px 0 !important; }
+            .skills-list li::before { background: #d45e2c !important; }
+            .detail-block p { color: #444 !important; }
+            .contact-item { color: #555 !important; font-size: 0.5rem !important; }
+            .contact-item span { color: #d45e2c !important; }
+            .portfolio-header p { color: #666 !important; }
+            .project-image .overlay { display: none !important; }
+            .project-image .project-tag { display: none !important; }
+            .project-gallery { gap: 6px !important; margin-top: 10px !important; overflow: hidden !important; }
+            .gallery-thumb { flex: 0 0 120px !important; height: 85px !important; border: 1px solid #ddd !important; overflow: hidden !important; }
+            .gallery-thumb:nth-child(6) { display: none !important; }
+            .gallery-thumb img { filter: grayscale(0) !important; opacity: 1 !important; }
+            h2 { font-size: 1.1rem !important; margin-bottom: 8px !important; }
+            .details-section { margin-top: 0 !important; }
+            .portfolio-header { margin-top: 0 !important; margin-bottom: 20px !important; }
+            .details-grid { gap: 24px !important; }
+            .skill-tags { gap: 5px !important; }
+            .projects-grid { gap: 30px !important; }
+        }
+
+        /* ===== GLOBAL ===== */
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.55rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 4px;
+            color: var(--accent); margin-bottom: 10px;
+            display: block;
+        }
+        h2 {
+            font-family: 'Unbounded', sans-serif;
+            font-size: clamp(1.4rem, 3vw, 2rem);
+            text-transform: uppercase; line-height: 1.1;
+            margin-bottom: 12px;
+        }
+        h3 {
+            font-family: 'Unbounded', sans-serif;
+            font-size: clamp(0.8rem, 1.8vw, 1rem);
+            font-weight: 700; margin-bottom: 6px;
+        }
+        .bg-keyword {
+            position: fixed; right: -3vw; top: 50%; transform: translateY(-50%);
+            font-family: 'Unbounded', sans-serif; font-size: 18vw; font-weight: 900;
+            opacity: 0.015; pointer-events: none; white-space: nowrap;
+            color: var(--paper); writing-mode: vertical-rl;
+        }
+
+        /* ===== NAV ===== */
+        .nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 5%; background: rgba(10,10,10,0.85);
+            backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+        }
+        .nav-logo {
+            font-family: 'Unbounded', sans-serif; font-weight: 900;
+            font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase;
+        }
+        .nav-links { display: flex; gap: 24px; }
+        .nav-links a {
+            font-size: 0.55rem; text-transform: uppercase; letter-spacing: 2px;
+            color: rgba(244,241,238,0.4); text-decoration: none; transition: 0.3s;
+        }
+        .nav-links a:hover { color: var(--accent); }
+        .nav-print {
+            font-size: 0.5rem; text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--accent); background: transparent; border: 1px solid var(--accent);
+            padding: 6px 14px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+            transition: 0.3s;
+        }
+        .nav-print:hover { background: var(--accent); color: #fff; }
+
+        /* ===== SECTION 1: DATOS PROFESIONALES ===== */
+        .cv-page {
+            min-height: 100vh; padding: 100px 8% 60px;
+            position: relative;
+        }
+
+        /* Hero */
+        .hero-section {
+            display: grid; grid-template-columns: 240px 1fr; gap: 50px;
+            align-items: center; margin-bottom: 60px;
+            max-width: 1100px; margin-left: auto; margin-right: auto;
+        }
+        .portrait-frame {
+            width: 240px; height: 320px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06); position: relative;
+        }
+        .portrait-frame::after {
+            content: ''; position: absolute; inset: 0;
+            box-shadow: inset 0 0 40px 20px rgba(10,10,10,0.6);
+            pointer-events: none;
+        }
+        .portrait-frame img {
+            width: 100%; height: 100%; object-fit: cover;
+            object-position: 50% 0%; filter: grayscale(0.2);
+            transition: filter 0.6s ease, transform 0.6s ease;
+        }
+        .portrait-frame:hover img { filter: grayscale(0); transform: scale(1.03); }
+
+        .hero-text .name {
+            font-family: 'Unbounded', sans-serif;
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 900; line-height: 1; margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .hero-text .title {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(0.65rem, 1.4vw, 0.85rem);
+            color: var(--accent); letter-spacing: 3px;
+            text-transform: uppercase; margin-bottom: 16px;
+        }
+        .hero-text .philosophy {
+            font-size: 0.7rem; line-height: 1.8; color: rgba(244,241,238,0.6);
+            max-width: 500px; border-left: 2px solid var(--accent);
+            padding-left: 16px;
+        }
+        .hero-text .philosophy em { color: var(--accent); font-style: normal; }
+
+        /* Timeline */
+        .timeline-section { max-width: 1100px; margin: 0 auto 50px; }
+        .timeline {
+            position: relative; padding-left: 50px;
+        }
+        .timeline::before {
+            content: ''; position: absolute; left: 18px; top: 0; bottom: 0;
+            width: 1px; background: linear-gradient(to bottom, var(--accent), rgba(212,94,44,0.05));
+        }
+        .timeline-node {
+            position: relative; padding-bottom: 35px;
+        }
+        .timeline-node:last-child { padding-bottom: 0; }
+        .timeline-node .dot {
+            position: absolute; left: -40px; top: 4px;
+            width: 14px; height: 14px; border-radius: 50%;
+            background: var(--accent); border: 3px solid var(--bg);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+        .timeline-node.current .dot {
+            width: 18px; height: 18px; left: -42px; top: 1px;
+            background: var(--bg); border-color: var(--accent);
+            box-shadow: 0 0 0 2px var(--accent), 0 0 20px rgba(212,94,44,0.3);
+        }
+        .tl-year {
+            font-size: 0.5rem; color: var(--accent); letter-spacing: 2px;
+            font-weight: 600; margin-bottom: 3px;
+        }
+        .tl-role {
+            font-family: 'Unbounded', sans-serif; font-size: 0.75rem;
+            font-weight: 700; letter-spacing: 1px; margin-bottom: 3px;
+        }
+        .tl-institution { font-size: 0.6rem; color: rgba(244,241,238,0.5); margin-bottom: 3px; }
+        .tl-concept {
+            font-size: 0.55rem; color: rgba(244,241,238,0.35);
+            font-style: italic; line-height: 1.5;
+        }
+
+        /* Details Grid */
+        .details-section { max-width: 1100px; margin: 0 auto 50px; }
+        .details-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+        }
+        .detail-block h3 { margin-bottom: 12px; }
+        .detail-block p {
+            font-size: 0.65rem; line-height: 1.8;
+            color: rgba(244,241,238,0.6);
+        }
+        .skills-list { list-style: none; }
+        .skills-list li {
+            font-size: 0.6rem; padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: rgba(244,241,238,0.7);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .skills-list li::before {
+            content: ''; width: 6px; height: 6px;
+            background: var(--accent); border-radius: 50%; flex-shrink: 0;
+        }
+
+        .skill-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .skill-tag {
+            font-size: 0.5rem; padding: 5px 12px;
+            border: 1px solid rgba(255,255,255,0.12);
+            color: rgba(244,241,238,0.6);
+            text-transform: uppercase; letter-spacing: 1px;
+            transition: 0.3s;
+        }
+        .skill-tag:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Contact Bar */
+        .contact-bar {
+            max-width: 1100px; margin: 40px auto 0;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px 0; border-top: 1px solid rgba(255,255,255,0.08);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .contact-item {
+            font-size: 0.55rem; color: rgba(244,241,238,0.5);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .contact-item span { color: var(--accent); }
+
+        /* ===== SECTION 2: PORTAFOLIO ===== */
+        .portfolio-page {
+            min-height: 100vh; padding: 60px 8% 80px;
+            position: relative;
+        }
+        .portfolio-header {
+            max-width: 1100px; margin: 0 auto 40px;
+            text-align: center;
+        }
+        .portfolio-header h2 { margin-bottom: 8px; }
+        .portfolio-header p {
+            font-size: 0.65rem; color: rgba(244,241,238,0.4);
+            max-width: 600px; margin: 0 auto;
+        }
+
+        /* Project Cards */
+        .projects-grid {
+            max-width: 1100px; margin: 0 auto;
+            display: flex; flex-direction: column; gap: 60px;
+        }
+        .project-card {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+            align-items: center;
+        }
+        .project-card:nth-child(even) { direction: rtl; }
+        .project-card:nth-child(even) > * { direction: ltr; }
+
+        .project-image {
+            position: relative; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .project-image img {
+            width: 100%; height: 300px; object-fit: cover;
+            filter: grayscale(0.7); opacity: 0.7;
+            transition: filter 0.8s var(--ease), opacity 0.8s var(--ease), transform 0.8s var(--ease);
+        }
+        .project-image:hover img {
+            filter: grayscale(0); opacity: 1; transform: scale(1.03);
+        }
+        .project-image .overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(180deg, transparent 50%, rgba(10,10,10,0.8) 100%);
+            pointer-events: none;
+        }
+        .project-image .project-tag {
+            position: absolute; top: 16px; left: 16px;
+            font-size: 0.45rem; text-transform: uppercase; letter-spacing: 2px;
+            color: var(--accent); background: rgba(10,10,10,0.7);
+            backdrop-filter: blur(4px); padding: 5px 10px;
+        }
+
+        .project-info .project-type {
+            font-size: 0.5rem; text-transform: uppercase; letter-spacing: 3px;
+            color: var(--accent); margin-bottom: 8px;
+        }
+        .project-info h3 {
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            margin-bottom: 12px; line-height: 1.1;
+        }
+        .project-info .project-desc {
+            font-size: 0.6rem; line-height: 1.9;
+            color: rgba(244,241,238,0.55);
+        }
+        .project-info .project-desc em {
+            color: rgba(244,241,238,0.8); font-style: normal;
+        }
+
+        .project-gallery {
+            display: flex; gap: 8px; margin-top: 16px;
+            overflow-x: auto; padding-bottom: 8px;
+        }
+        .project-gallery::-webkit-scrollbar { height: 3px; }
+        .project-gallery::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); }
+        .project-gallery::-webkit-scrollbar-thumb { background: var(--accent); }
+        .gallery-thumb {
+            flex: 0 0 80px; height: 56px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.06);
+            cursor: pointer; transition: 0.3s;
+        }
+        .gallery-thumb img {
+            width: 100%; height: 100%; object-fit: cover;
+            filter: grayscale(0.6); opacity: 0.5; transition: 0.4s;
+        }
+        .gallery-thumb:hover img { filter: grayscale(0); opacity: 1; }
+        .gallery-thumb:hover { border-color: var(--accent); }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center; padding: 40px 8%;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+        .footer p {
+            font-size: 0.5rem; color: rgba(244,241,238,0.25);
+            letter-spacing: 2px; text-transform: uppercase;
+        }
+
+        /* ===== LIGHTBOX ===== */
+        .lightbox {
+            position: fixed; inset: 0; z-index: 2000;
+            background: rgba(10,10,10,0.95);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: 0.4s var(--ease);
+        }
+        .lightbox.active { opacity: 1; visibility: visible; }
+        .lightbox img {
+            max-width: 85vw; max-height: 85vh; object-fit: contain;
+        }
+        .lightbox-close {
+            position: absolute; top: 24px; right: 24px;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+            color: #fff; width: 44px; height: 44px; cursor: pointer;
+            font-size: 1.2rem; display: flex; align-items: center; justify-content: center;
+            transition: 0.3s;
+        }
+        .lightbox-close:hover { background: var(--accent); border-color: var(--accent); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .nav { padding: 12px 4%; }
+            .nav-links { display: none; }
+            .hero-section { grid-template-columns: 1fr; gap: 24px; text-align: center; }
+            .portrait-frame { width: 160px; height: 213px; margin: 0 auto; }
+            .hero-text .philosophy { border-left: none; padding-left: 0; text-align: center; }
+            .details-grid { grid-template-columns: 1fr; gap: 30px; }
+            .project-card, .project-card:nth-child(even) {
+                grid-template-columns: 1fr; direction: ltr;
+            }
+            .project-card:nth-child(even) > * { direction: ltr; }
+            .project-image img { height: 220px; }
+            .contact-bar { flex-direction: column; text-align: center; }
+            .bg-keyword { font-size: 25vw; }
+        }
+
+        @media (max-width: 480px) {
+            .cv-page, .portfolio-page { padding: 80px 5% 40px; }
+            .portrait-frame { width: 130px; height: 173px; }
+            .project-image img { height: 180px; }
+        }
+
+        /* ===== SCROLL ANIMATIONS ===== */
+        .fade-in {
+            opacity: 0; transform: translateY(20px);
+            transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+        }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+        .fade-in-left {
+            opacity: 0; transform: translateX(-30px);
+            transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+        }
+        .fade-in-left.visible { opacity: 1; transform: translateX(0); }
+        .fade-in-right {
+            opacity: 0; transform: translateX(30px);
+            transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+        }
+        .fade-in-right.visible { opacity: 1; transform: translateX(0); }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav no-print">
+    <div class="nav-logo">Juan José Piña May</div>
+    <div class="nav-links">
+        <a href="#datos">Datos Profesionales</a>
+        <a href="#portafolio">Portafolio</a>
+    </div>
+    <button class="nav-print" onclick="window.print()">Imprimir / PDF</button>
+</nav>
+
+<!-- Background Keyword -->
+<div class="bg-keyword no-print">CV</div>
+
+<!-- ========================================== -->
+<!-- SECTION 1: DATOS PROFESIONALES             -->
+<!-- ========================================== -->
+<section class="cv-page" id="datos">
+
+    <!-- Hero -->
+    <div class="hero-section">
+        <div class="portrait-frame fade-in">
+            <img src="../recursos_graficos/Foto trayectoria/foto juan.jpeg" alt="Juan José Piña May — Maestro en Arquitectura">
+        </div>
+        <div class="hero-text">
+            <span class="section-label">Currículum Profesional</span>
+            <h1 class="name">Juan José<br>Piña May</h1>
+            <p class="title">Maestro en Arquitectura</p>
+            <p class="philosophy fade-in">
+                <em>"Lo protocolario se programa, lo creativo se libera."</em><br>
+                Arquitecto yucateco con Maestría por la UNAM, especializado en diseño arquitectónico,
+                visualización de alta gama y automatización de procesos. Fundador de
+                <em>SOMA Taller Virtual de Arquitectura</em>.
+            </p>
+        </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="timeline-section">
+        <span class="section-label fade-in">Trayectoria</span>
+        <h2 class="fade-in">Formación y Experiencia</h2>
+        <div class="timeline">
+            <div class="timeline-node fade-in-left">
+                <div class="dot"></div>
+                <div class="tl-year">2004 — 2010</div>
+                <div class="tl-role">Arquitecto</div>
+                <div class="tl-institution">Universidad Autónoma de Yucatán (UADY)</div>
+                <div class="tl-concept">"Introducción a la arquitectura y descubrimiento de la forma-espacio-orden"</div>
+            </div>
+            <div class="timeline-node fade-in-left">
+                <div class="dot"></div>
+                <div class="tl-year">2014 — 2015</div>
+                <div class="tl-role">Maestro en Arquitectura</div>
+                <div class="tl-institution">Universidad Nacional Autónoma de México (UNAM)</div>
+                <div class="tl-concept">"Desarrollo filosófico y tecnológico"</div>
+            </div>
+            <div class="timeline-node fade-in-left">
+                <div class="dot"></div>
+                <div class="tl-year">2016 — 2017</div>
+                <div class="tl-role">Proyectista</div>
+                <div class="tl-institution">CDMX — NODO + Soluciones Señaléticas</div>
+                <div class="tl-concept">"Ampliar la mirada"</div>
+            </div>
+            <div class="timeline-node fade-in-left">
+                <div class="dot"></div>
+                <div class="tl-year">2018 — 2026</div>
+                <div class="tl-role">Proyectista / Renderista</div>
+                <div class="tl-institution">Duarte Aznar Arquitectos — Mérida</div>
+                <div class="tl-concept">"Aprendizaje profundo y real" — Casona 333, Neden RD, Hilton, Intercontinental, Casa Hogar</div>
+            </div>
+            <div class="timeline-node current fade-in-left">
+                <div class="dot"></div>
+                <div class="tl-year">2026 — Presente</div>
+                <div class="tl-role">Fundador</div>
+                <div class="tl-institution">SOMA Taller Virtual de Arquitectura</div>
+                <div class="tl-concept">"Automatizar lo técnico, liberar lo creativo"</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div class="details-section page-break">
+        <div class="details-grid">
+            <div class="detail-block fade-in">
+                <span class="section-label">Especialidades</span>
+                <h3>Áreas de Práctica</h3>
+                <ul class="skills-list">
+                    <li>Diseño arquitectónico residencial y comercial</li>
+                    <li>Restauración patrimonial y centros históricos</li>
+                    <li>Visualización arquitectónica fotorealista (D5 Render)</li>
+                    <li>Modelado BIM (Revit LOD 300)</li>
+                    <li>Automatización de procesos de diseño</li>
+                    <li>Programación arquitectónica y análisis espacial</li>
+                </ul>
+            </div>
+            <div class="detail-block fade-in">
+                <span class="section-label">Herramientas</span>
+                <h3>Software y Tecnología</h3>
+                <div class="skill-tags">
+                    <span class="skill-tag">Revit</span>
+                    <span class="skill-tag">D5 Render</span>
+                    <span class="skill-tag">AutoCAD</span>
+                    <span class="skill-tag">Lumion</span>
+                    <span class="skill-tag">Photoshop</span>
+                    <span class="skill-tag">Agentes de IA</span>
+                </div>
+                <br>
+                <span class="section-label">Formación Complementaria</span>
+                <ul class="skills-list">
+                    <li>Normativa mexicana (NOM, NMX, CTO)</li>
+                    <li>Coordinación de proyectos</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Bar -->
+    <div class="contact-bar fade-in">
+        <div class="contact-item"><span>→</span> kukulcan85@gmail.com</div>
+        <div class="contact-item"><span>→</span> 999 361 9433</div>
+        <div class="contact-item"><span>→</span> soma-arquitectura.com</div>
+        <div class="contact-item"><span>→</span> Mérida, Yucatán, México</div>
+    </div>
+</section>
+
+<!-- ========================================== -->
+<!-- SECTION 2: PORTAFOLIO DE PROYECTOS         -->
+<!-- ========================================== -->
+<section class="portfolio-page page-break" id="portafolio">
+    <div class="portfolio-header">
+        <span class="section-label fade-in">Portafolio</span>
+        <h2 class="fade-in">Proyectos Seleccionados</h2>
+        <p class="fade-in">Cinco proyectos que reflejan la trayectoria profesional: desde restauración patrimonial hasta hospitalidad frente al mar.</p>
+    </div>
+
+    <div class="projects-grid">
+
+        <!-- Hotel Telchac -->
+        <div class="project-card fade-in">
+            <div class="project-image">
+                <img src="../recursos_graficos/Carrusel_por_proyecto/Hotel Telchac/Playa.webp" alt="Hotel Telchac — Fachada frente al Caribe">
+                <div class="overlay"></div>
+                <div class="project-tag">Hospitalidad</div>
+            </div>
+            <div class="project-info">
+                <div class="project-type">Hotel / Hospitalidad</div>
+                <h3>Hotel Telchac</h3>
+                <p class="project-desc">
+                    Un volumen de <em>concreto texturizado</em> que se levanta frente al Caribe como si siempre hubiera estado allí.
+                    La fachada sur inscribe sus propias líneas horizontales como estratos geológicos, mientras un cilindro en la esquina
+                    rompe la orthogonalidad y anuncia la conexión con el mar. <em>Deck de madera tropical, vegetación costera y una terraza
+                    donde el horizonte se vuelve parte de la arquitectura.</em>
+                </p>
+                <div class="project-gallery">
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Hotel Telchac/Andador.webp" alt="Andador">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Hotel Telchac/Habitación.webp" alt="Habitación">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Hotel Telchac/Duna.webp" alt="Duna">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Hotel Telchac/Lateral.webp" alt="Lateral">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Hotel Telchac/Acceso.webp" alt="Acceso">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Casa-Taller Roma -->
+        <div class="project-card fade-in">
+            <div class="project-image">
+                <img src="../recursos_graficos/Carrusel_por_proyecto/Casa-Taller Roma/Lateral.webp" alt="Casa-Taller Roma">
+                <div class="overlay"></div>
+                <div class="project-tag">Vivienda / Estudio</div>
+            </div>
+            <div class="project-info">
+                <div class="project-type">Vivienda / Estudio</div>
+                <h3>Casa-Taller Roma</h3>
+                <p class="project-desc">
+                    Un volumen que se levanta con <em>honestidad</em>. Concreto, vidrio y un acento naranja aportan expresividad sin gritar;
+                    la escalera exterior se vuelve parte del lenguaje, no un servicio disimulado. Árboles existentes que la arquitectura
+                    <em>respetó en vez de derribar</em>. Cada nivel, cada vano, cada material justifica su presencia.
+                    <em>No es ostentación, es intención.</em>
+                </p>
+                <div class="project-gallery">
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casa-Taller Roma/Vertical.webp" alt="Vertical">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casa-Taller Roma/Interior.webp" alt="Interior">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casa-Taller Roma/Pasillo.webp" alt="Pasillo">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Casona Cristi -->
+        <div class="project-card fade-in">
+            <div class="project-image">
+                <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Lateral.webp" alt="Casona Cristi — Fachada patrimonial">
+                <div class="overlay"></div>
+                <div class="project-tag">Restauración</div>
+            </div>
+            <div class="project-info">
+                <div class="project-type">Restauración Patrimonial</div>
+                <h3>Casona Cristi</h3>
+                <p class="project-desc">
+                    Una casa del centro de Mérida que se <em>restauró respetando su historia</em>. El grosella y el crema respetan la paleta
+                    patrimonial sin caer en réplica; el almohadillado original con arcos enmarca la fachada con gracia. Vegetación que completa
+                    la arquitectura, herrerías orgánicas que rompen la rigidez, puertas de madera que rememoran la forma tradicional de habitar.
+                    <em>No es copiar el pasado, es conversar con él.</em>
+                </p>
+                <div class="project-gallery">
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Salón.webp" alt="Salón">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Escalera.webp" alt="Escalera">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Cocina.webp" alt="Cocina">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Comedor.webp" alt="Comedor">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Patio.webp" alt="Patio">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casona Cristi/Tragaluz.webp" alt="Tragaluz">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Casa Alina -->
+        <div class="project-card fade-in">
+            <div class="project-image">
+                <img src="../recursos_graficos/Carrusel_por_proyecto/Casa Alina/Fachada.webp" alt="Casa Alina — Fachada">
+                <div class="overlay"></div>
+                <div class="project-tag">Vivienda</div>
+            </div>
+            <div class="project-info">
+                <div class="project-type">Vivienda Residencial</div>
+                <h3>Casa Alina</h3>
+                <p class="project-desc">
+                    Un pasillo de madera, paredes cubiertas de enredaderas y <em>ventanales de piso a techo</em> donde el exterior se convierte
+                    en parte del interior. Materiales honestos, vegetación libre y proporciones cuidadas — <em>la arquitectura no compite con
+                    la naturaleza, sino que aprende de ella.</em>
+                </p>
+                <div class="project-gallery">
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casa Alina/Sala.webp" alt="Sala">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casa Alina/Cocina.webp" alt="Cocina">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Casa Alina/Comedor.webp" alt="Comedor">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biblioteca Universitaria -->
+        <div class="project-card fade-in">
+            <div class="project-image">
+                <img src="../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Fachada norte.webp" alt="Biblioteca Universitaria — Fachada">
+                <div class="overlay"></div>
+                <div class="project-tag">Institucional</div>
+            </div>
+            <div class="project-info">
+                <div class="project-type">Institucional / Educativo</div>
+                <h3>Biblioteca Universitaria</h3>
+                <p class="project-desc">
+                    Un muro de piedra que se eleva desde la acera como una fortaleza del conocimiento, pero la transparencia del
+                    <em>muro cortina de vidrio</em> en la planta alta revela que aquí no se esconde nada: se comparte.
+                    Una <em>ceiba centenaria</em> crece desde el interior, atravesando el claustro y conectando dos generaciones de arquitectos.
+                    <em>Una biblioteca debe ser tan abierta como el saber que contiene.</em>
+                </p>
+                <div class="project-gallery">
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Claustro.webp" alt="Claustro">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Lectura.webp" alt="Sala de Lectura">
+                    </div>
+                    <div class="gallery-thumb" onclick="openLightbox(this)">
+                        <img src="../recursos_graficos/Carrusel_por_proyecto/Biblioteca FAUADY/Jardín.webp" alt="Jardín">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+    <p>Juan José Piña May · Maestro en Arquitectura · SOMA Taller Virtual de Arquitectura · 2026</p>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()">×</button>
+    <img id="lightbox-img" src="" alt="">
+</div>
+
+<script>
+    // Lightbox
+    function openLightbox(el) {
+        const img = el.querySelector('img');
+        document.getElementById('lightbox-img').src = img.src;
+        document.getElementById('lightbox').classList.add('active');
+    }
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.remove('active');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+    // Scroll animations
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.fade-in, .fade-in-left, .fade-in-right').forEach(el => {
+        observer.observe(el);
+    });
+
+    // Smooth scroll for nav links
+    document.querySelectorAll('.nav-links a').forEach(link => {
+        link.addEventListener('click', e => {
+            e.preventDefault();
+            const target = document.querySelector(link.getAttribute('href'));
+            if (target) target.scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+
+    // Print: force all elements visible
+    window.addEventListener('beforeprint', () => {
+        document.querySelectorAll('.fade-in, .fade-in-left, .fade-in-right').forEach(el => {
+            el.classList.add('visible');
+        });
+    });
+</script>
+
+</body>
+</html>
