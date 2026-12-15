@@ -59,6 +59,21 @@ Antes de dar por buena la sesión, revisa que no haya errores de JS ni respuesta
 
 ---
 
+## Sesión: 15 Dic 2026 ✅ — Comunidad en producción (Render + Supabase Storage + Turnstile)
+
+- **Producción activa**: `https://soma-arquitectura.com` y `https://soma-853c.onrender.com`; commits `b3ea658` → `b2a18b1`.
+- **Render env**: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `SUPABASE_STORAGE_URL`, `SUPABASE_STORAGE_BUCKET=comunidad`, `SUPABASE_SERVICE_KEY`, `COMMUNITY_SALT`. Storage verificado (foto/thumb HTTP 200 `image/webp`).
+- **Turnstile**:
+  - Widget en modo **Managed** (Invisible no mostraba nada y no emitía token).
+  - Contenedor visible 300×65 con `appearance:"interaction-only"`, `pointer-events` solo durante reto; callbacks de error/timeout con código visible en consola/mensaje (`cb2bb80`, `1d9c611`).
+  - **Fix crítico** (`3e15ab0`): `verificar_turnstile` leía `out.get("ok")`; Cloudflare devuelve **`success`**. Todos los tokens válidos se rechazaban con `captcha: captcha invalido`.
+  - **Rendimiento** (`b2a18b1`): token cacheado 240 s + precarga del siguiente tras cada envío.
+  - **Brave**: Shields bloquea `challenges.cloudflare.com` → “No se pudo verificar el navegador”; desactivar Shields para el dominio. La imagen “no encontrada” en PC era caché del navegador (servidor 200 en ambos dominios).
+- **Lección**: Siteverify usa `success`, no `ok`; si no hay `error-codes`, el mensaje genérico oculta el fallo real.
+- **Pendiente**: rotar contraseña de BD en claro en `render.yaml` (opcional).
+
+---
+
 ## Sesión: 14 Dic 2026 ✅ — Endurecimiento de Comunidad (críticos + legales + quick wins)
 
 Se resolvió el análisis crítico con soluciones **gratuitas**:

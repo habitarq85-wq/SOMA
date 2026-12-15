@@ -1,5 +1,30 @@
 # MEMORIA EVOLUTIVA - SOMA TALLER VIRTUAL DE ARQUITECTURA
 
+## Sesión: 2026-12-15 — Comunidad en producción (Render + Supabase Storage + Turnstile real)
+
+### Qué se hizo
+1. **Deploy a producción**: Comunidad publicada en `https://soma-arquitectura.com` y `https://soma-853c.onrender.com`. Commits: `b3ea658` (feature), `e0f3a5e` (Turnstile sin `size:"invisible"`), `cb2bb80` y `1d9c611` (contenedor Turnstile visible), `3e15ab0` (fix `success`), `b2a18b1` (reutilización/precarga de token).
+2. **Variables en Render**: `SUPABASE_STORAGE_URL`, `SUPABASE_STORAGE_BUCKET=comunidad`, `SUPABASE_SERVICE_KEY`, `COMMUNITY_SALT`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`. Storage verificado online: foto `9467fc717cc24a158545be5494671785.webp` y thumb `daa6b9d0f6994a15bdb059b7dca98370.webp` responden HTTP 200 `image/webp`.
+3. **Turnstile en producción**:
+   - Widget en modo **Managed** (antes Invisible: nunca mostraba reto y fallaba en silencio sin token). Hostnames: ambos dominios.
+   - Contenedor visible 300×65 con `appearance:"interaction-only"`, `pointer-events` activos solo durante un reto interactivo y callbacks de error/timeout visibles en consola; el código del error se muestra en el mensaje.
+   - **Bug crítico backend** (`3e15ab0`): `verificar_turnstile` leía `out.get("ok")`, pero Cloudflare responde con la clave **`success`**. Todos los tokens válidos se rechazaban con `captcha: captcha invalido`.
+   - **Rendimiento** (`b2a18b1`): el token se reutiliza si tiene <240 s y se precarga el siguiente tras cada envío; ya no se hace `reset+execute` esperando un reto nuevo en cada clic.
+4. **Responsive horizontal**: se desplegó el fix ya documentado (media query `max-height:520px`, `100svh`, tarjeta a dos columnas, imagen `contain`, formulario en una fila).
+5. **Brave y caché**: en Brave (PC/móvil) Shields bloquea `challenges.cloudflare.com` y produce “No se pudo verificar el navegador”; hay que bajar Shields para el dominio. La foto que “no encontraba” en PC era caché del navegador: el servidor respondía 200 en ambos dominios.
+6. **Limpieza**: eliminados los archivos temporales con secretos (`/home/juan/clave_storage.txt`, `/home/juan/render_env.txt`).
+
+### Verificación
+- Envío real de comentario desde navegador con Brave Shields desactivado: funciona (`Comentario enviado ✓`).
+- Prueba con sitekey de prueba de Cloudflare: el token llega y el flujo JS funciona; con la sitekey real el reto no se resuelve en headless (se validó en navegador real).
+- Feed, foto y thumb online: HTTP 200; layout desktop/móvil sin overflow.
+- **Lección**: Siteverify devuelve `success`, no `ok`; si `ok` es falso y no hay `error-codes`, el mensaje genérico engaña.
+
+### Pendiente
+- Opcional de seguridad: rotar la contraseña de la base de datos que sigue en claro en `render.yaml`.
+
+---
+
 ## Sesión: 2026-12-14 — Endurecimiento de Comunidad (crítico + legales + quick wins)
 
 ### Qué se hizo
