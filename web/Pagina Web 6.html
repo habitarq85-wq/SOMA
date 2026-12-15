@@ -2666,7 +2666,6 @@
             try {
                 cTs.widgetId = window.turnstile.render(cont, {
                     sitekey: CCFG.turnstile_site_key,
-                    size: "invisible",
                     callback: function (token) {
                         if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(token || ""); }
                     },
