@@ -2612,7 +2612,7 @@
         var cFocoHecho = false;
         var cFocoPaginas = 0;
         var cArchivo = null;
-        var cTs = { ready: false, widgetId: null, resolve: null };
+        var cTs = { ready: false, widgetId: null, resolve: null, pending: null, token: null, tokenAt: 0 };
         var $c = function (id) { return document.getElementById(id); };
 
         function cSetText(el, s) { if (el) el.textContent = s == null ? "" : String(s); }
@@ -2673,43 +2673,71 @@
                     "after-interactive-callback": function () { cont.style.pointerEvents = "none"; },
                     "timeout-callback": function () {
                         cTs.lastError = "interactive-timeout";
-                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
+                        cTs.token = null; cTs.tokenAt = 0;
+                        cResolverTs(null);
                     },
                     callback: function (token) {
-                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(token || ""); }
+                        cTs.token = token || "";
+                        cTs.tokenAt = Date.now();
+                        cResolverTs(cTs.token);
                     },
                     "error-callback": function (code) {
                         cTs.lastError = String(code || "error");
+                        cTs.token = null; cTs.tokenAt = 0;
                         try { console.warn("[Turnstile] error:", code); } catch (_) {}
-                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
+                        cResolverTs(null);
                     },
                     "expired-callback": function () {
                         cTs.lastError = "expired";
-                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
+                        cTs.token = null; cTs.tokenAt = 0;
+                        cResolverTs(null);
                     }
                 });
                 cTs.ready = true;
             } catch (e) { cTs.lastError = String(e); }
         }
+        function cResolverTs(valor) {
+            if (cTs.resolve) {
+                var r = cTs.resolve;
+                cTs.resolve = null;
+                cTs.pending = null;
+                r(valor);
+            }
+        }
         function cEjecutarTurnstile() {
-            return new Promise(function (resolve) {
+            if (cTs.pending) return cTs.pending;
+            cTs.lastError = "";
+            cTs.token = null; cTs.tokenAt = 0;
+            cTs.pending = new Promise(function (resolve) {
                 cTs.resolve = resolve;
-                cTs.lastError = "";
                 try { window.turnstile.reset(cTs.widgetId); } catch (e) {}
                 try { window.turnstile.execute(cTs.widgetId); }
-                catch (e) { cTs.lastError = String(e); if (cTs.resolve) { cTs.resolve = null; resolve(null); } }
+                catch (e) { cTs.lastError = String(e); cResolverTs(null); }
                 setTimeout(function () {
                     if (cTs.resolve === resolve) {
                         cTs.resolve = null;
+                        cTs.pending = null;
                         if (!cTs.lastError) cTs.lastError = "timeout";
                         resolve(null);
                     }
                 }, 20000);
             });
+            return cTs.pending;
+        }
+        function cConsumirToken() {
+            cTs.token = null; cTs.tokenAt = 0;
+            if (!cTs.ready || !window.turnstile || cTs.widgetId === null) return;
+            if (cTs.pending) return;
+            setTimeout(function () {
+                if (cTs.token || cTs.pending) return;
+                try { cEjecutarTurnstile(); } catch (e) {}
+            }, 150);
         }
         function cGetToken() {
             // En dev (sin secret) no se necesita token.
             if (CCFG.dev_mode || !CCFG.turnstile_site_key) return Promise.resolve("");
+            // Reutiliza el token ya generado (válido 300 s; margen de 60 s).
+            if (cTs.token && (Date.now() - cTs.tokenAt) < 240000) return Promise.resolve(cTs.token);
             if (cTs.ready && window.turnstile && cTs.widgetId !== null) return cEjecutarTurnstile();
             // Esperar a que el script termine de cargar (hasta 10 s).
             return new Promise(function (resolve) {
@@ -2887,6 +2915,7 @@
                         cMsg(cMsgEl, "No se pudo verificar el navegador" + (cTs.lastError ? " (" + cTs.lastError + ")" : "") + ". Reintenta.", "err");
                         return;
                     }
+                    cConsumirToken();
                     fetch("/api/comunidad/fotos/" + f.id + "/comentarios", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -3226,6 +3255,7 @@
                 fd.append("consent", "1");
                 fd.append("turnstile_token", token || "");
 
+                cConsumirToken();
                 fetch("/api/comunidad/fotos", { method: "POST", body: fd })
                     .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
                     .then(function (res) {
