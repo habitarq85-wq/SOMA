@@ -1,5 +1,6 @@
 from flask import Flask, request, jsonify, send_from_directory, send_file, Response, redirect
 from flask_cors import CORS
+from werkzeug.middleware.proxy_fix import ProxyFix
 import datetime
 import html
 import json
@@ -16,8 +17,12 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '.env
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from db import get_connection, execute, fetchone, fetchall, get_lastrowid, dictify, json_loads, _use_postgres
+import comunidad
 
 app = Flask(__name__)
+# Detrás de Cloudflare + Render: confiar en los headers de proxy para tener
+# una IP de cliente real (rate-limits y hash de IP por usuario).
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 CORS(app)
 
 # Basic Auth to protect dashboard and admin/API endpoints
@@ -34,8 +39,8 @@ def authenticate():
 
 @app.before_request
 def require_login():
-    public_paths = ['/', '/save_immersion', '/cotizar_perspectivas', '/cotizar_bim', '/cotizar_planos', '/tarjeta', '/keepwarm', '/health', '/health/alert', '/get_leads']
-    public_prefixes = ['/web/', '/css/', '/recursos_graficos/', '/backend/', '/normativas/', '/datos_sitio/', '/restricciones/', '/generar_volumetria/', '/output_existe/']
+    public_paths = ['/', '/save_immersion', '/cotizar_perspectivas', '/cotizar_bim', '/cotizar_planos', '/tarjeta', '/keepwarm', '/health', '/health/alert', '/get_leads', '/comunidad']
+    public_prefixes = ['/web/', '/css/', '/recursos_graficos/', '/backend/', '/normativas/', '/datos_sitio/', '/restricciones/', '/generar_volumetria/', '/output_existe/', '/api/comunidad/']
     path = request.path
     if path in public_paths or any(path.startswith(pref) for pref in public_prefixes):
         return None
@@ -263,27 +268,78 @@ def init_db():
             ('fuente', 'TEXT'),
             ('updated_at', 'TEXT'),
         ],
+        'comunidad_fotos': [
+            ('id', 'SERIAL PRIMARY KEY' if use_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'),
+            ('filename', 'TEXT NOT NULL'),
+            ('thumb', 'TEXT NOT NULL'),
+            ('caption', 'TEXT NOT NULL'),
+            ('alias', 'TEXT NOT NULL'),
+            ('ip_hash', 'TEXT'),
+            ('reports', 'INTEGER DEFAULT 0'),
+            ('oculto', 'INTEGER DEFAULT 0'),
+            ('fijado', 'INTEGER DEFAULT 0'),
+            ('created_at', 'TEXT'),
+        ],
+        'comunidad_comentarios': [
+            ('id', 'SERIAL PRIMARY KEY' if use_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'),
+            ('foto_id', 'INTEGER NOT NULL'),
+            ('texto', 'TEXT NOT NULL'),
+            ('alias', 'TEXT NOT NULL'),
+            ('ip_hash', 'TEXT'),
+            ('reports', 'INTEGER DEFAULT 0'),
+            ('oculto', 'INTEGER DEFAULT 0'),
+            ('created_at', 'TEXT'),
+        ],
+        'comunidad_rate': [
+            ('id', 'SERIAL PRIMARY KEY' if use_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'),
+            ('clave', 'TEXT NOT NULL'),
+            ('ts', 'REAL NOT NULL'),
+        ],
+        'comunidad_reportes': [
+            ('id', 'SERIAL PRIMARY KEY' if use_pg else 'INTEGER PRIMARY KEY AUTOINCREMENT'),
+            ('tipo', 'TEXT NOT NULL'),
+            ('ref_id', 'INTEGER NOT NULL'),
+            ('ip_hash', 'TEXT NOT NULL'),
+            ('created_at', 'TEXT'),
+        ],
     }
     for table_name, columns in tables.items():
         cols_sql = ", ".join(f"{name} {typ}" for name, typ in columns)
         execute(conn, f"CREATE TABLE IF NOT EXISTS {table_name} ({cols_sql})")
+    # Commit aquí: si un índice/RLS posterior falla en PostgreSQL, la transacción
+    # queda abortada y sin este commit las tablas nuevas se perderían en el rollback.
+    conn.commit()
+
+    # Índices de la Comunidad (purge por created_at y feed por id)
+    for idx_sql in (
+        "CREATE INDEX IF NOT EXISTS idx_comunidad_fotos_created ON comunidad_fotos (created_at)",
+        "CREATE INDEX IF NOT EXISTS idx_comunidad_com_created ON comunidad_comentarios (foto_id)",
+        "CREATE INDEX IF NOT EXISTS idx_comunidad_rate ON comunidad_rate (clave, ts)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_comunidad_reportes ON comunidad_reportes (tipo, ref_id, ip_hash)",
+    ):
+        try:
+            execute(conn, idx_sql)
+        except Exception:
+            conn.rollback()
+    # Commit de índices: un rollback posterior (RLS/GRANT/policy) no debe perderlos.
+    conn.commit()
 
     if use_pg:
         for table_name in tables.keys():
             try:
                 execute(conn, f'ALTER TABLE {table_name} ENABLE ROW LEVEL SECURITY')
             except Exception:
-                pass
+                conn.rollback()
         volume_read_tables = ('captura_web', 'programa_arquitectonico', 'restricciones_normativas', 'datos_sitio')
         for table_name in volume_read_tables:
             try:
                 execute(conn, f'GRANT SELECT ON {table_name} TO anon')
             except Exception:
-                pass
+                conn.rollback()
             try:
                 execute(conn, f'CREATE POLICY anon_read_{table_name} ON {table_name} FOR SELECT TO anon USING (true)')
             except Exception:
-                pass
+                conn.rollback()
 
     # Migración: agregar columnas faltantes
     nuevas_columnas = [
@@ -301,7 +357,7 @@ def init_db():
             else:
                 execute(conn, f"ALTER TABLE captura_web ADD COLUMN {col_name} {col_type}")
         except Exception:
-            pass
+            conn.rollback()
 
     # Migración: instalaciones en programa_arquitectonico
     try:
@@ -310,7 +366,16 @@ def init_db():
         else:
             execute(conn, "ALTER TABLE programa_arquitectonico ADD COLUMN instalaciones TEXT")
     except Exception:
-        pass
+        conn.rollback()
+
+    # Migración: foto fijada (portada permanente, exenta del purge de 96 h)
+    try:
+        if use_pg:
+            execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN IF NOT EXISTS fijado INTEGER DEFAULT 0")
+        else:
+            execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN fijado INTEGER DEFAULT 0")
+    except Exception:
+        conn.rollback()
 
     conn.commit()
     conn.close()
@@ -2131,6 +2196,18 @@ def serve_css(filename):
 def serve_recursos(filename):
     recursos_dir = os.path.join(PROYECTO_DIR, "recursos_graficos")
     filepath = os.path.join(recursos_dir, filename)
+    # Las fotos de comunidad pueden vivir en Supabase Storage (disco Render es efímero).
+    if not os.path.exists(filepath) and filename.startswith("comunidad/"):
+        data = comunidad.leer_archivo(os.path.basename(filename))
+        if data is not None:
+            ext = os.path.splitext(filename)[1].lower()
+            mimetype = {'.webp': 'image/webp', '.jpg': 'image/jpeg',
+                        '.jpeg': 'image/jpeg', '.png': 'image/png'}.get(
+                            ext, 'application/octet-stream')
+            response = Response(data, mimetype=mimetype)
+            response.cache_control.max_age = 86400
+            response.cache_control.public = True
+            return response
     if not os.path.exists(filepath):
         return "Not found", 404
 
@@ -2181,6 +2258,14 @@ def serve_algoritmo():
         with open(algo_path, 'r', encoding='utf-8') as f:
             return f.read(), 200, {'Content-Type': 'text/html; charset=utf-8'}
     return "Not found", 404
+
+@app.route('/comunidad')
+def serve_comunidad():
+    com_path = os.path.join(PROYECTO_DIR, "web", "comunidad.html")
+    if os.path.exists(com_path):
+        with open(com_path, 'r', encoding='utf-8') as f:
+            return f.read(), 200, {'Content-Type': 'text/html; charset=utf-8'}
+    return "Comunidad no encontrada", 404
 
 # ---- ALGORITMO SOMA (Progreso + Datos por proyecto) ----
 
@@ -2499,6 +2584,11 @@ def movimientos_fondo(fondo_id):
         return jsonify([dictify(r) for r in rows]), 200
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+# ---- Comunidad SOMA (fotos efímeras 96 h) ----
+comunidad.register(app)
+comunidad.set_notificador(enviar_correo)
+comunidad.iniciar_jobs()
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 8080))

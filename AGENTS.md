@@ -59,6 +59,70 @@ Antes de dar por buena la sesión, revisa que no haya errores de JS ni respuesta
 
 ---
 
+## Sesión: 14 Dic 2026 ✅ — Endurecimiento de Comunidad (críticos + legales + quick wins)
+
+Se resolvió el análisis crítico con soluciones **gratuitas**:
+- **Turnstile real** (widget invisible único, token fresco por envío); sigue `dev_mode` en local sin sitekey.
+- **ProxyFix** + `_ip()` con `CF-Connecting-IP`/`X-Forwarded-For`.
+- **Rate limits en BD** (`comunidad_rate`) con fallback a memoria.
+- **NSFW local** con `nudenet 3.4.2` (`_nsfw_check`, umbral 0.6).
+- **Reportes con dedup** (`comunidad_reportes` único por IP/publicación) + umbral 8.
+- **Alias reservados** + insignia **Oficial**.
+- **Legal**: modal aviso/términos + checkbox de consentimiento obligatorio (`consent=1` backend).
+- **Quick wins**: thumbs en carrusel, deep link WhatsApp `?foto=<id>#comunidad` con auto-scroll, countdown de vida por post, recordar nickname sin default.
+- **Storage Supabase (opcional/gratis)**: REST HTTPS sin dependencias (`guardar/leer/borrar/listar`) con fallback a disco; activado por `SUPABASE_STORAGE_URL` + `SUPABASE_SERVICE_KEY` + `SUPABASE_STORAGE_BUCKET`. `serve_recursos` hace streaming desde Storage (Cloudflare cachea). Admin `POST /admin/comunidad/migrar-storage` (idempotente). Probado con mock HTTP local.
+- **Sin DeepSeek**: se eliminó la revisión IA y su job; la moderación es **manual**. Panel privado **`/admin/comunidad`** (Basic Auth del dashboard) con fotos/comentarios y botón Eliminar (`POST /admin/comunidad/eliminar` borra fila, comentarios/reportes y archivos). `IA_API_KEY` fuera de `.env.example`.
+- **P0 seguridad**: Turnstile fail-closed en producción (sin `TURNSTILE_SECRET` + entorno prod → rechaza escrituras) y aviso por correo al ocultarse un contenido por 8 reportes.
+- **Anti "decompression bomb"**: `Image.MAX_IMAGE_PIXELS = 40 MP`; imágenes mayores se rechazan con mensaje amable.
+- **Supabase Storage ACTIVADO en local**: bucket privado `comunidad` + `SUPABASE_SERVICE_KEY` (`sb_secret_...`) en `.env`; migración de archivos y lectura remota verificadas. En Render faltan esas 3 vars (la key es secreta, se pone en el dashboard).
+- **Deep link `?foto=<id>`**: si la foto no está en la primera página, el feed pagina solo hasta encontrarla (tope 25 páginas) y centra la tarjeta; si expiró, no hay bucle.
+- **Estado vacío**: sin fotos se oculta el carrusel y se muestra una tarjeta con logo de cámara SVG + CTA para subir la primera; con ≥1 foto vuelve el carrusel. La foto 7 se desfijó y el purge la eliminará.
+- **Responsive tarjetas**: vertical móvil a ancho completo con 24 px de margen (flechas ocultas, swipe); en landscape (`max-height:520px`, cualquier ancho) la sección usa `100svh`, encabezado compacto y tarjeta 2 columnas que llena el alto; imagen `object-fit:contain` (completa, sin recorte), pie compacto y formulario en una fila; flotantes WhatsApp/cotizador ocultos.
+- Verificado por API (dedup, consent, alias reservado) y Puppeteer desktop/móvil (0 errores JS salvo 401 de favicon; sin overflow). Pendiente: keys de producción y activar storage.
+
+---
+
+## Sesión: 10 Dic 2026 ✅ — Comunidad SOMA (red social efímera de arquitectura): backend + frontend + menú
+
+### Bitácora del día (act. — integración en portada)
+- **Comunidad ahora es sección `#comunidad` en la portada** (después de Proyectos, antes de Trayectoria), no una página aparte. Título: **"Red efímera de arquitectura"** (antes "fotos efímeras"). Menú: `#comunidad` entre Proyectos y Evolución; secciones renumeradas 02–05.
+- **Layout carrusel horizontal con ◀ ▶**: cada paquete = foto + alias/caption abajo + panel de comentarios a la derecha con scroll propio (`overflow-y: auto`) y formulario fijo al fondo. Móvil: paquete apilado (foto arriba, comentarios abajo), scroll lateral con flechas.
+- `web/comunidad.html` queda como página secundaria (mismo backend); la UI viva es la de la portada.
+- Fix móvil: `flex: 1 1 320px` en columna estiraba el header; ancho de paquete `calc(100vw - 110px)` para que quepan las flechas sin recorte; `ENVIAR` full-width en móvil.
+- **Portada permanente (fijada)**: nueva columna `comunidad_fotos.fijado`; la foto real de Juan (id 7, "Remodelación de casa en un fraccionamiento de Mérida", alias soma) quedó `fijado=1` → siempre primera y **exenta del purge de 96 h** (también sus comentarios). El feed ordena `fijado DESC, id DESC`. Se borraron las fotos/comentarios de prueba (cuadros de colores). **Contenido real actual**: id 7 (fijada) + id 9 "comedor con escalera"; comentario "muy buena propuesta" en la foto 7.
+- **Arrastre con puntero**: `pointerdown/move/up` en `#c-track` con umbral >6 px antes de `setPointerCapture` (misma lección que el carrusel de proyectos: no capturar en `pointerdown` o se rompe el clic de botones). Durante el arrastre se desactiva `scroll-snap`. Además rueda horizontal (trackpad, `deltaX`) mueve el carrusel sin secuestrar el scroll vertical.
+- **Efecto de proximidad** (igual que el carrusel de proyectos): al acercar el puntero a los bordes (30% del ancho) el carrusel avanza/retrocede solo con un `requestAnimationFrame` (lerp 0.06); se detiene al centro y en `mouseleave`. Solo en dispositivos no-táctiles; en desktop se fija `scroll-snap-type:none` para no pelear con el avance continuo.
+- **Más aire**: paquete reducido de `920px/62vh` a `780px/54vh`, gap entre paquetes 18→22px.
+- **Copy / header**: subtítulo → "Comparte la arquitectura que te gusta y haz un comentario."; botón "+ Subir foto" movido **debajo del subtítulo**; badge "Vive 96 horas" movido a la **derecha** (donde estaba el botón). Inputs de alias renombrados a **"Nickname"** con placeholder **"Pon tu pseudónimo"** y sin valor por defecto (se quitó el prefill de localStorage).
+
+### (previo — construcción backend/frontend)
+1. **Punto de recuperación**: commit `6b684c9` "estado pre-comunidad" (127 archivos) ANTES de tocar nada. Rollback: `git reset --hard 6b684c9`.
+2. **Decisiones de Juan (5)**: alias visible · publicación directa con revisión IA diaria · Fase 1 = solo link en menú (sin teaser en portada) · captcha Turnstile · comentarios también mueren a los 4 días.
+3. **Backend `backend/comunidad.py` (~620 líneas)**: pipeline Pillow (verify → WebP q80 máx 1600px → thumb 400px → EXIF/GPS borrado → UUID.webp) en `recursos_graficos/comunidad/`; rate-limits propios (3 fotos/día, 10 coment/h, 5 reports/día por IP); Turnstile server-side (sin secret → dev_mode); revisión IA DeepSeek (`deepseek-chat`, HTTPS 443) con `_claim()` anti doble-trabajo (2 workers gunicorn); purge cada 6 h (>96 h → DB + archivos + huérfanos); correo de aviso vía Brevo a habitarq85@gmail.com. Endpoints: `GET /api/comunidad/{config,fotos,fotos/<id>/comentarios}`, `POST` subida/comentario/reportar, `POST /admin/comunidad/{purge,revision}`.
+4. **Integración `server.py`**: import + rutas públicas `/comunidad` y prefijo `/api/comunidad/` (auth Basic solo en `/admin/comunidad/*`); tablas `comunidad_fotos` + `comunidad_comentarios` en `init_db()`; `comunidad.register(app)` + `iniciar_jobs()` al final del módulo.
+5. ⚠️ **Lección PostgreSQL (bug que costó debugging)**: en `init_db()`, un `CREATE INDEX` que falla (o cualquier statement en error) **aborta la transacción de todo el bloque** en PG — el `try/except` en Python no evita el rollback; las tablas nuevas creadas en esa misma transacción se perdían silenciosamente (`relation does not exist` al arrancar el endpoint). **Fix**: `conn.commit()` justo después del loop de `CREATE TABLE` y otro tras los índices; cada `except` hace `conn.rollback()` (no `pass`). Causa raíz del fallo: una migración previa había creado `comunidad_fotos` incompleta (solo `id`) → `CREATE INDEX ... (created_at)` falló → transacción abortada → `comunidad_comentarios` (recién creada) se revirtió. Tablas dropeadas y recreadas limpias.
+6. **Frontend `web/comunidad.html`** (página nueva, autocontenida): grid de thumbs, lightbox con caption/alias/comentarios/compartir WhatsApp/reportar, modal de subida (drag&drop, preview, honeypot `_h`, Turnstile si hay sitekey), alias persistido en `localStorage`, paginación con cursor, empty state, responsive. **Todo output de usuario vía `textContent`** (anti-XSS). Estilo SOMA: fondo #0a0a0a, acento terracota #d45e2c, JetBrains Mono + Georgia.
+7. **Menú**: link "Comunidad → /comunidad" como 6º `<li>` en `.site-nav` de `Pagina Web 6.html` + `nth-child(6)` con `transition-delay: 0.24s`.
+8. **`.env.example`**: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `IA_API_KEY`, `COMMUNITY_SALT`. `Pillow>=10.0` en ambos requirements.
+9. **Verificación end-to-end**: upload real → WebP en disco + fila en Supabase ✓ · feed ✓ · comentarios ✓ · reporte ✓ · rate-limit 429 al 4º intento ✓ · Puppeteer (1440×900 + 390×844): 3-4 cards, lightbox abre, comentario se envía (`Comentario enviado ✓`), upload publica (`¡Publicada! ✓`, cards 3→4), link Comunidad en menú (6 items), sin overflow horizontal en móvil, **0 errores JS** (solo el 401 heredado de `/favicon.ico`).
+10. **Pendientes para producción**: keys de Turnstile + `IA_API_KEY` + `COMMUNITY_SALT` en Render; storage en disco es efímero en Render → migrar a Supabase Storage (capa ya abstraída en `guardar_bytes`/`borrar_archivo`); Brevo 401 en local por IP no allowlistea (en Render funciona).
+
+### Archivos creados/modificados
+- `backend/comunidad.py` — NUEVO. Módulo completo de la comunidad.
+- `backend/server.py` — Integración (públicos, tablas, ruta `/comunidad`, register+jobs) + fix transaccional `init_db()`.
+- `web/comunidad.html` — NUEVO. Frontend completo.
+- `web/Pagina Web 6.html` — Link Comunidad en menú + nth-child(6).
+- `.env.example`, `requirements.txt`, `backend/requirements.txt` — Vars nuevas + Pillow.
+- `AGENTS.md`, `BITACORA_SOMA.md` — Esta entrada.
+
+### Próxima sesión
+- Configurar en Render: `TURNSTILE_*`, `IA_API_KEY`, `COMMUNITY_SALT`.
+- Evaluar migración de storage a Supabase Storage antes del deploy (disco efímero en Render).
+- Probar revisión IA con DeepSeek real (revisión manual + correo).
+- Commit/push de la sesión.
+
+---
+
 ## Sesión: 21 Oct 2026 ✅ — Proyecto "Casa Alpha" al carrusel + arreglo del desplazamiento del carrusel en desktop (rueda vs. arrastre)
 
 ### Bitácora del día

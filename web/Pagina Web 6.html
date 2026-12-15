@@ -550,6 +550,7 @@
 
         @media (max-height: 520px) {
             .scroll-container { scroll-snap-type: y mandatory; }
+            .wa-btn, .soma-btn { display: none; }
             section { overflow: visible; min-height: 100vh; height: auto; padding-top: 2vh; padding-bottom: 2vh; }
             section + section { padding: 2vh 4%; min-height: 100vh; height: auto; justify-content: center; }
             section:last-of-type { min-height: 100vh; height: auto; overflow: visible; padding: 2vh 4%; justify-content: center; }
@@ -705,6 +706,7 @@
         .site-nav.open li:nth-child(3) { transition-delay: 0.12s; }
         .site-nav.open li:nth-child(4) { transition-delay: 0.16s; }
         .site-nav.open li:nth-child(5) { transition-delay: 0.2s; }
+        .site-nav.open li:nth-child(6) { transition-delay: 0.24s; }
         .site-nav a {
             font-family: 'JetBrains Mono', monospace; text-decoration: none;
             color: rgba(244,241,238,0.85); font-size: 0.62rem;
@@ -715,6 +717,489 @@
         @media (max-width: 480px) {
             .nav-toggle { top: 16px; right: 16px; }
             .site-nav { top: 52px; right: 12px; }
+        }
+
+        /* ===== COMUNIDAD — Red efímera de arquitectura ===== */
+        #comunidad {
+            padding: 4vh 4% 3vh;
+            justify-content: flex-start;
+            gap: 1.2vh;
+            overflow: hidden;
+        }
+        #comunidad .bg-keyword { left: auto; right: -4vw; }
+        .c-head {
+            width: 100%; z-index: 2;
+            display: flex; flex-wrap: wrap; align-items: flex-end;
+            justify-content: space-between; gap: 12px;
+        }
+        .c-head-text { flex: 1 1 320px; min-width: 0; }
+        .c-head h2 { margin-bottom: 6px; }
+        .c-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase;
+            color: rgba(244,241,238,0.55); max-width: 520px; line-height: 1.5;
+        }
+        .c-vida {
+            display: inline-block; margin-top: 8px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            color: var(--accent); border: 1px solid rgba(212,94,44,0.45);
+            background: rgba(212,94,44,0.12); padding: 4px 10px; border-radius: 99px;
+        }
+        .c-upload-btn {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.65rem;
+            letter-spacing: 0.16em; text-transform: uppercase;
+            background: var(--accent); color: #0a0a0a; border: none;
+            padding: 12px 22px; border-radius: 3px; cursor: pointer;
+            transition: background 0.25s var(--ease); flex: 0 0 auto;
+            margin-top: 14px;
+        }
+        .c-upload-btn:hover { background: #e86a35; }
+
+        .c-carousel-wrap {
+            position: relative; width: 100%; z-index: 2;
+            flex: 1 1 auto; min-height: 0;
+            display: flex; align-items: stretch; gap: 8px;
+        }
+        .c-nav {
+            flex: 0 0 auto; align-self: center;
+            width: 42px; height: 42px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(10,10,10,0.7); color: var(--paper);
+            font-size: 1.4rem; line-height: 1; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: border-color 0.2s, color 0.2s, opacity 0.2s;
+            z-index: 3;
+        }
+        .c-nav:hover { border-color: var(--accent); color: var(--accent); }
+        .c-nav:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
+        .c-track {
+            flex: 1 1 auto; min-width: 0;
+            display: flex; gap: 22px;
+            overflow-x: auto; overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            scroll-behavior: smooth;
+            padding: 4px 2px 12px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(212,94,44,0.5) transparent;
+            cursor: grab;
+        }
+        .c-track.c-dragging { cursor: grabbing; scroll-snap-type: none; }
+        .c-track.c-dragging .c-pkg-img { pointer-events: none; }
+        .c-track::-webkit-scrollbar { height: 6px; }
+        .c-track::-webkit-scrollbar-thumb { background: rgba(212,94,44,0.45); border-radius: 3px; }
+        .c-track::-webkit-scrollbar-track { background: transparent; }
+
+        .c-pkg {
+            flex: 0 0 auto;
+            scroll-snap-align: start;
+            width: min(780px, 84vw);
+            height: 100%;
+            max-height: 54vh;
+            display: grid;
+            grid-template-columns: minmax(240px, 1.1fr) minmax(220px, 1fr);
+            grid-template-rows: 1fr auto;
+            gap: 0;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px;
+            overflow: hidden;
+            user-select: none;
+        }
+        .c-pkg-media {
+            grid-column: 1; grid-row: 1 / 3;
+            display: flex; flex-direction: column;
+            min-height: 0; background: #000;
+            border-right: 1px solid rgba(255,255,255,0.06);
+        }
+        .c-pkg-img {
+            flex: 1 1 auto; min-height: 0;
+            width: 100%; object-fit: cover; display: block;
+            -webkit-user-drag: none; user-select: none;
+        }
+        .c-pkg-info {
+            flex: 0 0 auto; padding: 12px 14px;
+            background: rgba(10,10,10,0.92);
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .c-pkg-who {
+            display: flex; justify-content: space-between; gap: 8px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.62rem;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 6px;
+        }
+        .c-pkg-when { color: rgba(244,241,238,0.4); }
+        .c-oficial {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.5rem;
+            letter-spacing: 0.08em; text-transform: uppercase;
+            color: #0a0a0a; background: var(--accent);
+            padding: 1px 6px; border-radius: 99px; margin-left: 5px;
+            vertical-align: middle;
+        }
+        .c-pkg-caption {
+            font-size: 0.92rem; line-height: 1.45; color: var(--paper);
+            margin-bottom: 8px;
+        }
+        .c-pkg-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .c-mini {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            background: none; border: 1px solid rgba(255,255,255,0.12);
+            color: rgba(244,241,238,0.55); padding: 5px 9px;
+            border-radius: 3px; cursor: pointer; transition: all 0.2s;
+        }
+        .c-mini:hover { color: var(--accent); border-color: var(--accent); }
+
+        .c-pkg-side {
+            grid-column: 2; grid-row: 1 / 3;
+            display: flex; flex-direction: column;
+            min-height: 0; min-width: 0;
+            background: rgba(0,0,0,0.25);
+        }
+        .c-side-label {
+            flex: 0 0 auto;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+            letter-spacing: 0.16em; text-transform: uppercase;
+            color: rgba(244,241,238,0.4);
+            padding: 10px 14px 6px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .c-list {
+            flex: 1 1 auto; min-height: 0;
+            overflow-y: auto; overflow-x: hidden;
+            padding: 10px 14px;
+            display: flex; flex-direction: column; gap: 12px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(212,94,44,0.4) transparent;
+        }
+        .c-list::-webkit-scrollbar { width: 5px; }
+        .c-list::-webkit-scrollbar-thumb { background: rgba(212,94,44,0.4); border-radius: 3px; }
+        .c-comment {
+            font-size: 0.88rem; line-height: 1.45;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .c-comment:last-child { border-bottom: none; padding-bottom: 0; }
+        .c-comment-head {
+            display: flex; justify-content: space-between; gap: 8px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.58rem;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            color: var(--accent); margin-bottom: 4px;
+        }
+        .c-comment-when { color: rgba(244,241,238,0.35); }
+        .c-comment-body { color: rgba(244,241,238,0.9); word-break: break-word; }
+        .c-none {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            color: rgba(244,241,238,0.35);
+        }
+        .c-form {
+            flex: 0 0 auto;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            padding: 10px 12px;
+            display: flex; flex-direction: column; gap: 7px;
+            background: rgba(10,10,10,0.55);
+        }
+        .c-form input, .c-form textarea, .c-upload-form input, .c-upload-form textarea {
+            background: rgba(0,0,0,0.45);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--paper);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+            padding: 8px 10px; border-radius: 3px; outline: none;
+            width: 100%; transition: border-color 0.2s;
+        }
+        .c-form input:focus, .c-form textarea:focus,
+        .c-upload-form input:focus, .c-upload-form textarea:focus {
+            border-color: var(--accent);
+        }
+        .c-form textarea { resize: none; min-height: 52px; max-height: 100px; }
+        .c-form-row { display: flex; gap: 7px; }
+        .c-form-row textarea { flex: 1; }
+        .c-send {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            background: var(--accent); color: #0a0a0a; border: none;
+            padding: 8px 14px; border-radius: 3px; cursor: pointer;
+            white-space: nowrap; align-self: stretch;
+        }
+        .c-send:disabled { opacity: 0.45; cursor: not-allowed; }
+        .c-msg {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.58rem;
+            letter-spacing: 0.06em; min-height: 1em;
+        }
+        .c-msg.err { color: #ff7b6b; }
+        .c-msg.ok { color: #7dce82; }
+
+        .c-empty, .c-load-wrap {
+            width: 100%; z-index: 2; text-align: center;
+        }
+        .c-empty {
+            flex: 0 0 auto;
+            width: min(820px, 100%);
+            margin: auto;
+            display: flex; align-items: center; justify-content: center;
+            border: 1px dashed rgba(255,255,255,0.12);
+            border-radius: 8px;
+            padding: clamp(40px, 7vh, 72px) clamp(24px, 5vw, 64px);
+            color: rgba(244,241,238,0.4);
+        }
+        .c-empty[hidden] { display: none; }
+        .c-empty-inner {
+            max-width: 520px; margin: 0 auto;
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
+        }
+        .c-empty-logo {
+            width: 54px; height: 54px; color: var(--accent);
+            opacity: 0.9; margin-bottom: 6px;
+        }
+        .c-empty-title {
+            font-family: Georgia, serif; font-weight: 400;
+            font-size: clamp(1.4rem, 2.8vw, 2.1rem); line-height: 1.14;
+            color: var(--paper); margin: 0;
+        }
+        .c-empty-sub {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            color: rgba(244,241,238,0.45); margin: 0;
+        }
+        .c-empty .c-upload-btn { margin-top: 16px; padding: 11px 20px; }
+        .c-load-wrap { padding-top: 4px; }
+        .c-load-btn {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+            letter-spacing: 0.14em; text-transform: uppercase;
+            background: none; border: 1px solid rgba(255,255,255,0.15);
+            color: rgba(244,241,238,0.7); padding: 8px 18px;
+            border-radius: 3px; cursor: pointer;
+        }
+        .c-load-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Modal subida (dentro de la página) */
+        .c-overlay {
+            position: fixed; inset: 0; z-index: 2100;
+            background: rgba(0,0,0,0.88);
+            display: none; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .c-overlay.open { display: flex; }
+        .c-upload-panel {
+            background: #111; border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 6px; width: min(460px, 100%);
+            max-height: calc(100vh - 40px);
+            max-height: calc(100svh - 40px);
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .c-upload-title {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+            letter-spacing: 0.18em; text-transform: uppercase;
+            color: var(--accent); display: flex;
+            justify-content: space-between; align-items: center;
+            margin-bottom: 16px;
+        }
+        .c-upload-close {
+            background: none; border: none; color: rgba(244,241,238,0.5);
+            font-size: 1.3rem; cursor: pointer; line-height: 1;
+        }
+        .c-upload-close:hover { color: var(--accent); }
+        .c-upload-form { display: flex; flex-direction: column; gap: 12px; }
+        .c-consent {
+            display: flex; gap: 8px; align-items: flex-start;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+            line-height: 1.5; letter-spacing: 0.03em;
+            color: rgba(244,241,238,0.62); text-transform: none;
+        }
+        .c-consent input {
+            margin-top: 2px; width: 16px; height: 16px;
+            accent-color: var(--accent); flex: 0 0 auto;
+        }
+        .c-consent a { color: var(--accent); text-decoration: underline; }
+        .c-legal-panel {
+            background: #0d0d0d; border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 8px; width: min(680px, 100%);
+            max-height: calc(100vh - 40px);
+            max-height: calc(100svh - 40px);
+            overflow-y: auto; padding: 26px;
+        }
+        .c-legal-panel h3 {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem;
+            letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent);
+            margin: 18px 0 8px;
+        }
+        .c-legal-panel h3:first-of-type { margin-top: 0; }
+        .c-legal-panel p, .c-legal-panel li {
+            font-size: 0.82rem; line-height: 1.6;
+            color: rgba(244,241,238,0.8); margin-bottom: 8px;
+        }
+        .c-legal-panel ul { padding-left: 18px; margin-bottom: 8px; }
+        .c-field { display: flex; flex-direction: column; gap: 5px; }
+        .c-field label {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.56rem;
+            letter-spacing: 0.14em; text-transform: uppercase;
+            color: rgba(244,241,238,0.45);
+        }
+        .c-drop {
+            border: 1px dashed rgba(255,255,255,0.15); border-radius: 4px;
+            padding: 22px 12px; text-align: center; cursor: pointer;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.62rem;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            color: rgba(244,241,238,0.4); transition: border-color 0.2s, color 0.2s;
+        }
+        .c-drop:hover, .c-drop.drag { border-color: var(--accent); color: var(--accent); }
+        .c-drop img {
+            max-width: 100%; max-height: 140px; margin-top: 10px;
+            border-radius: 3px; display: none;
+        }
+        .c-drop.has-file img { display: block; }
+        .c-drop.has-file .c-drop-label { display: none; }
+        .c-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
+        .c-submit {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;
+            letter-spacing: 0.16em; text-transform: uppercase;
+            background: var(--accent); color: #0a0a0a; border: none;
+            padding: 12px; border-radius: 3px; cursor: pointer; width: 100%;
+        }
+        .c-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* Móvil: paquete apilado (foto arriba, comentarios abajo) */
+        @media (max-width: 768px) {
+            #comunidad {
+                padding: 3vh 4% 4vh;
+                gap: 1vh;
+                height: auto;
+                min-height: 100vh;
+                overflow: hidden;
+            }
+            .c-head {
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: flex-start;
+                gap: 10px;
+            }
+            .c-head-text { flex: 0 1 auto; width: 100%; }
+            .c-upload-btn { align-self: flex-start; }
+            .c-empty {
+                flex: 0 0 auto;
+                width: auto;
+                margin: 0 8px;
+                padding: 7vh 24px;
+            }
+            .c-carousel-wrap {
+                gap: 0;
+                flex: 0 0 auto;
+                min-height: 0;
+            }
+            .c-track {
+                overflow-x: auto;
+                overflow-y: visible;
+                padding: 4px 8px 12px;
+            }
+            .c-pkg {
+                width: 100%;
+                max-width: none;
+                max-height: none;
+                height: auto;
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto;
+            }
+            .c-pkg-media {
+                grid-column: 1; grid-row: 1;
+                border-right: none;
+                border-bottom: 1px solid rgba(255,255,255,0.06);
+            }
+            .c-pkg-img { max-height: 36vh; flex: 0 0 auto; object-fit: cover; width: 100%; }
+            .c-pkg-side {
+                grid-column: 1; grid-row: 2;
+                min-height: 200px;
+                max-height: 38vh;
+            }
+            .c-list { max-height: 20vh; }
+            .c-form-row { flex-wrap: wrap; }
+            .c-form-row textarea { min-height: 48px; }
+            .c-send { width: 100%; padding: 10px; }
+            .c-nav { display: none; }
+        }
+        /* Celular horizontal (cualquier ancho): se reconoce por el alto, no por el ancho */
+        @media (max-height: 520px) {
+            /* La sección mide el alto VISIBLE real (svh) para que la tarjeta
+               no quede debajo de la barra del navegador ni la recorte el pie. */
+            #comunidad {
+                height: 100vh;
+                height: 100svh;
+                min-height: 0;
+                padding: 2vh 4%;
+                gap: 0.8vh;
+                overflow: hidden;
+            }
+            /* Encabezado compacto en una sola fila: libera alto para la tarjeta */
+            .c-head {
+                flex-direction: row;
+                align-items: center;
+                flex-wrap: nowrap;
+                gap: 10px;
+                padding-right: 48px; /* deja libre el botón de menú fijo */
+            }
+            .c-head-text {
+                flex: 1 1 auto; width: auto;
+                display: grid;
+                grid-template-columns: 1fr auto;
+                grid-template-rows: auto auto;
+                column-gap: 14px; row-gap: 1px;
+                align-items: center;
+            }
+            .c-head-text > .label { grid-column: 1; grid-row: 1; margin: 0; }
+            .c-head-text > h2 {
+                grid-column: 1; grid-row: 2; margin: 0;
+                font-size: clamp(1rem, 3.4vw, 1.35rem); line-height: 1.05;
+            }
+            .c-sub { display: none; }
+            .c-head-text > .c-upload-btn {
+                grid-column: 2; grid-row: 1 / span 2;
+                margin: 0; padding: 10px 16px; font-size: 0.58rem;
+            }
+            .c-vida { display: none; }
+
+            .c-carousel-wrap { flex: 1 1 auto; min-height: 0; }
+            .c-track { height: 100%; }
+            .c-pkg {
+                height: 100%;
+                max-height: none;
+                grid-template-columns: minmax(150px, 1.05fr) minmax(170px, 1fr);
+                grid-template-rows: 1fr;
+            }
+            .c-pkg-media {
+                grid-column: 1; grid-row: 1;
+                min-height: 0; overflow: hidden;
+                border-right: 1px solid rgba(255,255,255,0.06);
+                border-bottom: none;
+            }
+            /* La imagen ocupa el alto sobrante y se ve completa (sin recorte) */
+            .c-pkg-img {
+                flex: 1 1 auto; min-height: 0;
+                max-height: none; object-fit: contain;
+            }
+            .c-pkg-info { padding: 7px 10px; }
+            .c-pkg-who { font-size: 0.55rem; margin-bottom: 4px; }
+            .c-pkg-caption {
+                font-size: 0.8rem; line-height: 1.3; margin-bottom: 6px;
+                max-height: 2.6em; overflow: hidden;
+            }
+            .c-pkg-actions { gap: 6px; }
+            .c-mini { font-size: 0.5rem; padding: 4px 7px; }
+            .c-pkg-side {
+                grid-column: 2; grid-row: 1;
+                min-height: 0; max-height: none; overflow: hidden;
+            }
+            .c-side-label { padding: 6px 10px 4px; }
+            .c-list { max-height: none; flex: 1 1 auto; min-height: 0; padding: 8px 10px; }
+            .c-form { padding: 7px 8px; gap: 6px; }
+            .c-form-row { flex-wrap: nowrap; }
+            .c-form input, .c-form textarea { font-size: 0.66rem; padding: 6px 8px; }
+            .c-form textarea { min-height: 36px; }
+            .c-send { padding: 7px 12px; width: auto; flex: 0 0 auto; }
+        }
+        @media (min-width: 769px) and (max-height: 520px) {
+            .c-pkg { width: min(780px, calc(100vw - 150px)); }
         }
     </style>
 <noscript><div style="position:fixed;inset:0;z-index:99999;background:#0a0a0a;color:#f4f1ee;display:flex;align-items:center;justify-content:center;font-family:sans-serif;padding:20px;text-align:center;">Esta página requiere JavaScript para funcionar correctamente.</div></noscript>
@@ -742,6 +1227,7 @@
         <ul>
             <li><a href="#inicio">Inicio</a></li>
             <li><a href="#portafolio">Proyectos</a></li>
+            <li><a href="#comunidad">Comunidad</a></li>
             <li><a href="#trayectoria">Evolución</a></li>
             <li><a href="#filosofia">Filosofía</a></li>
             <li><a href="#servicios">Servicios</a></li>
@@ -792,10 +1278,47 @@
         </div>
     </section>
 
+    <section class="dark" id="comunidad">
+        <div class="bg-keyword">RED</div>
+        <div class="c-head">
+            <div class="c-head-text">
+                <span class="label">02. Comunidad</span>
+                <h2>Red efímera de arquitectura.</h2>
+                <p class="c-sub">Comparte la arquitectura que te gusta y haz un comentario.</p>
+                <button type="button" class="c-upload-btn" id="c-open-upload">+ Subir foto</button>
+            </div>
+            <span class="c-vida" id="c-vida">Vive 96 horas · luego desaparece</span>
+        </div>
+
+        <div class="c-carousel-wrap" id="c-carousel-wrap">
+            <button type="button" class="c-nav" id="c-prev" aria-label="Anterior">‹</button>
+            <div class="c-track" id="c-track" role="feed" aria-label="Publicaciones de la comunidad"></div>
+            <button type="button" class="c-nav" id="c-next" aria-label="Siguiente">›</button>
+        </div>
+
+        <div class="c-empty" id="c-empty" hidden>
+            <div class="c-empty-inner">
+                <svg class="c-empty-logo" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="6" y="18" width="52" height="34" rx="5"/>
+                    <path d="M20 18l4-6h16l4 6"/>
+                    <circle cx="32" cy="35" r="10.5"/>
+                    <path d="M32 24.5L41 30v10l-9 5.5L23 40V30z"/>
+                    <circle cx="49" cy="27" r="1.8" fill="currentColor" stroke="none"/>
+                </svg>
+                <p class="c-empty-title">La primera foto la pones tú.</p>
+                <p class="c-empty-sub">Comparte la arquitectura que te inspira · vive 96 horas</p>
+                <button type="button" class="c-upload-btn" id="c-empty-btn">+ Subir la primera foto</button>
+            </div>
+        </div>
+        <div class="c-load-wrap" id="c-load-wrap" hidden>
+            <button type="button" class="c-load-btn" id="c-more">Cargar más</button>
+        </div>
+    </section>
+
     <section class="dark" id="trayectoria">
         <div class="bg-keyword">PATH</div>
         <div style="width:100%;z-index:2;">
-            <span class="label">02. Trayectoria</span>
+            <span class="label">03. Trayectoria</span>
             <h2>Evolución.</h2>
         </div>
         <div class="trayectoria-grid">
@@ -853,7 +1376,7 @@
     <section class="light" id="filosofia">
         <div class="bg-keyword">ETHOS</div>
         <div style="width: 100%; z-index: 2;">
-            <span class="label">03. Filosofía</span>
+            <span class="label">04. Filosofía</span>
             <h2>Nuestra Tesis.</h2>
         </div>
         <div class="philosophy-wrapper">
@@ -890,7 +1413,7 @@
     <section class="accent-bg" id="servicios" style="background: var(--accent); color: white;">
         <div class="bg-keyword" style="opacity: 0.1; font-size: 20vw;">TALK</div>
         <div style="width: 100%; z-index: 2;">
-            <span class="label" style="color: rgba(255,255,255,0.7);">04. Alcance y Contacto</span>
+            <span class="label" style="color: rgba(255,255,255,0.7);">05. Alcance y Contacto</span>
             <h2>Servicios.</h2>
         </div>
         <div class="services-wrapper">
@@ -1032,6 +1555,61 @@
             </div>
         </div>
     </section>
+</div>
+
+<!-- MODAL SUBIR FOTO — COMUNIDAD -->
+<div class="c-overlay" id="c-upload" role="dialog" aria-modal="true" aria-label="Subir foto">
+    <div class="c-upload-panel">
+        <div class="c-upload-title">
+            <span>Subir foto</span>
+            <button type="button" class="c-upload-close" id="c-up-close" aria-label="Cerrar">✕</button>
+        </div>
+        <form class="c-upload-form" id="c-upload-form" onsubmit="return false;">
+            <div class="c-drop" id="c-drop">
+                <div class="c-drop-label">Toca para elegir una foto<br><span style="font-size:0.52rem">JPG · PNG · WEBP · máx. 8 MB</span></div>
+                <img id="c-drop-preview" alt="">
+                <input type="file" id="c-file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff" hidden>
+            </div>
+            <div class="c-field">
+                <label for="c-up-caption">Pie de foto</label>
+                <textarea id="c-up-caption" maxlength="200" rows="2" placeholder="Comparte la arquitectura que te gusta y haz un comentario…"></textarea>
+            </div>
+            <div class="c-field">
+                <label for="c-up-alias">Nickname</label>
+                <input type="text" id="c-up-alias" maxlength="30" placeholder="Pon tu pseudónimo" autocomplete="nickname">
+            </div>
+            <input class="c-hp" type="text" name="_h" id="c-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <label class="c-consent">
+                <input type="checkbox" id="c-up-consent">
+                <span>Acepto el <a href="#" class="c-legal-link">aviso de privacidad</a> y los <a href="#" class="c-legal-link">términos de subida</a>. Confirmo que tengo permiso para publicar la imagen.</span>
+            </label>
+            <div class="c-msg" id="c-up-msg"></div>
+            <button type="button" class="c-submit" id="c-up-send">Publicar</button>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL LEGAL — COMUNIDAD -->
+<div class="c-overlay" id="c-legal" role="dialog" aria-modal="true" aria-label="Aviso de privacidad y términos de subida">
+    <div class="c-legal-panel">
+        <div class="c-upload-title">
+            <span>Aviso de privacidad y términos</span>
+            <button type="button" class="c-upload-close" id="c-legal-close" aria-label="Cerrar">✕</button>
+        </div>
+        <h3>Aviso de privacidad</h3>
+        <p>Responsable: SOMA Taller Virtual de Arquitectura, con domicilio en Mérida, Yucatán, México. Al publicar en la Red efímera de arquitectura recopilamos tu nickname, el pie de foto, los comentarios y un identificador técnico de tu dispositivo/IP guardado de forma seudonimizada mediante hash.</p>
+        <p>Finalidades: mostrar tu publicación en la comunidad, moderar contenido y prevenir abuso. No vendemos ni transferimos tus datos a terceros con fines publicitarios. Las publicaciones y sus archivos se eliminan automáticamente a las 96 horas (salvo la publicación destacada).</p>
+        <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación u oposición escribiendo a info@soma-arquitectura.com. Al enviar una imagen declaras que es tuya o que cuentas con autorización.</p>
+        <h3>Términos de subida</h3>
+        <ul>
+            <li>Eres autor de la imagen o tienes permiso de las personas retratadas y del autor.</li>
+            <li>No publicarás contenido ilegal, violento, discriminatorio, sexual explícito ni que vulnere derechos de terceros.</li>
+            <li>SOMA puede ocultar o eliminar contenido que incumpla estas reglas o que acumule reportes.</li>
+            <li>La publicación es pública y temporal (96 horas, salvo la destacada).</li>
+            <li>El contenido puede ser revisado por sistemas automáticos de moderación.</li>
+            <li>El incumplimiento puede derivar en la eliminación del contenido y el bloqueo de nuevas publicaciones.</li>
+        </ul>
+    </div>
 </div>
 
 <!-- MODAL PORTAFOLIO -->
@@ -2019,6 +2597,648 @@
         });
         siteNav.addEventListener('click', function(e) { if (e.target === siteNav) setMenu(false); });
     }
+
+    // ===== COMUNIDAD — Red efímera de arquitectura =====
+    (function () {
+        var CCFG = { turnstile_site_key: "", dev_mode: true, vida_horas: 96 };
+        var cCursor = 0;
+        var cCargando = false;
+        var cFocoId = (function () {
+            try {
+                var v = new URLSearchParams(location.search).get("foto") || "";
+                return v.replace(/[^0-9]/g, "");
+            } catch (e) { return ""; }
+        })();
+        var cFocoHecho = false;
+        var cFocoPaginas = 0;
+        var cArchivo = null;
+        var cTs = { ready: false, widgetId: null, resolve: null };
+        var $c = function (id) { return document.getElementById(id); };
+
+        function cSetText(el, s) { if (el) el.textContent = s == null ? "" : String(s); }
+        function cMsg(el, texto, tipo) {
+            if (!el) return;
+            cSetText(el, texto || "");
+            el.className = "c-msg" + (tipo ? " " + tipo : "");
+        }
+        function cFecha(iso) {
+            try {
+                var d = new Date(iso);
+                if (isNaN(d)) return "";
+                return d.toLocaleDateString("es-MX", { day: "numeric", month: "short" }) +
+                       " · " + d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+            } catch (e) { return ""; }
+        }
+        function cAliasLocal() {
+            try { return localStorage.getItem("soma_alias") || ""; } catch (e) { return ""; }
+        }
+        function cVida(iso) {
+            try {
+                var d = new Date(iso);
+                if (isNaN(d)) return "";
+                var left = 96 - (Date.now() - d.getTime()) / 3600000;
+                if (left <= 0) return "Expira pronto";
+                if (left >= 48) return "Vive " + Math.floor(left / 24) + " días";
+                return "Vive " + Math.max(1, Math.floor(left)) + " h";
+            } catch (e) { return ""; }
+        }
+        function cGuardarAlias(a) {
+            try { localStorage.setItem("soma_alias", a); } catch (e) {}
+        }
+
+        // --- Turnstile invisible único (token fresco por envío) ---
+        function cCargarTurnstile() {
+            if (CCFG.dev_mode || !CCFG.turnstile_site_key) return;
+            if (document.getElementById("c-ts-script")) return;
+            var s = document.createElement("script");
+            s.id = "c-ts-script";
+            s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+            s.async = true; s.defer = true;
+            s.onload = cRenderTurnstile;
+            document.head.appendChild(s);
+        }
+        function cRenderTurnstile() {
+            if (!window.turnstile || cTs.ready) return;
+            var cont = document.createElement("div");
+            cont.id = "c-ts-box";
+            cont.style.display = "none";
+            document.body.appendChild(cont);
+            try {
+                cTs.widgetId = window.turnstile.render(cont, {
+                    sitekey: CCFG.turnstile_site_key,
+                    size: "invisible",
+                    callback: function (token) {
+                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(token || ""); }
+                    },
+                    "error-callback": function () {
+                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
+                    },
+                    "expired-callback": function () {
+                        if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
+                    }
+                });
+                cTs.ready = true;
+            } catch (e) {}
+        }
+        function cEjecutarTurnstile() {
+            return new Promise(function (resolve) {
+                cTs.resolve = resolve;
+                try { window.turnstile.reset(cTs.widgetId); } catch (e) {}
+                try { window.turnstile.execute(cTs.widgetId); }
+                catch (e) { if (cTs.resolve) { cTs.resolve = null; resolve(null); } }
+                setTimeout(function () {
+                    if (cTs.resolve === resolve) { cTs.resolve = null; resolve(null); }
+                }, 20000);
+            });
+        }
+        function cGetToken() {
+            // En dev (sin secret) no se necesita token.
+            if (CCFG.dev_mode || !CCFG.turnstile_site_key) return Promise.resolve("");
+            if (cTs.ready && window.turnstile && cTs.widgetId !== null) return cEjecutarTurnstile();
+            // Esperar a que el script termine de cargar (hasta 10 s).
+            return new Promise(function (resolve) {
+                var start = Date.now();
+                var iv = setInterval(function () {
+                    if (cTs.ready && window.turnstile && cTs.widgetId !== null) {
+                        clearInterval(iv); cEjecutarTurnstile().then(resolve);
+                    } else if (Date.now() - start > 10000) {
+                        clearInterval(iv); resolve(null);
+                    }
+                }, 200);
+            });
+        }
+
+        function cActualizarNav() {
+            var track = $c("c-track");
+            if (!track) return;
+            var prev = $c("c-prev");
+            var next = $c("c-next");
+            var max = track.scrollWidth - track.clientWidth - 4;
+            if (prev) prev.disabled = track.scrollLeft <= 4;
+            if (next) next.disabled = track.scrollLeft >= max || track.scrollWidth <= track.clientWidth + 4;
+        }
+
+        function cScroll(dir) {
+            var track = $c("c-track");
+            if (!track) return;
+            var pkg = track.querySelector(".c-pkg");
+            var paso = pkg ? pkg.getBoundingClientRect().width + 18 : track.clientWidth * 0.85;
+            track.scrollBy({ left: dir * paso, behavior: "smooth" });
+        }
+
+        function cCrearPaquete(f) {
+            var pkg = document.createElement("article");
+            pkg.className = "c-pkg";
+            pkg.setAttribute("data-id", String(f.id));
+            pkg.setAttribute("role", "article");
+
+            // --- media (foto + caption) ---
+            var media = document.createElement("div");
+            media.className = "c-pkg-media";
+
+            var img = document.createElement("img");
+            img.className = "c-pkg-img";
+            img.loading = "lazy";
+            img.alt = f.caption || "";
+            img.src = f.thumb || f.foto;
+            media.appendChild(img);
+
+            var info = document.createElement("div");
+            info.className = "c-pkg-info";
+
+            var who = document.createElement("div");
+            who.className = "c-pkg-who";
+            var aliasEl = document.createElement("span");
+            cSetText(aliasEl, f.alias || "");
+            if (f.oficial) {
+                var badge = document.createElement("span");
+                badge.className = "c-oficial";
+                cSetText(badge, "Oficial");
+                aliasEl.appendChild(document.createTextNode(" "));
+                aliasEl.appendChild(badge);
+            }
+            var whenEl = document.createElement("span");
+            whenEl.className = "c-pkg-when";
+            cSetText(whenEl, cFecha(f.created_at));
+            who.appendChild(aliasEl);
+            who.appendChild(whenEl);
+            var vidaEl = document.createElement("span");
+            vidaEl.className = "c-pkg-when";
+            cSetText(vidaEl, f.fijado ? "Destacada" : cVida(f.created_at));
+            who.appendChild(vidaEl);
+            info.appendChild(who);
+
+            var cap = document.createElement("p");
+            cap.className = "c-pkg-caption";
+            cSetText(cap, f.caption || "");
+            info.appendChild(cap);
+
+            var actions = document.createElement("div");
+            actions.className = "c-pkg-actions";
+
+            var btnShare = document.createElement("button");
+            btnShare.type = "button";
+            btnShare.className = "c-mini";
+            btnShare.textContent = "WhatsApp";
+            btnShare.addEventListener("click", function () {
+                var txt = "Mira esto en la Red efímera de SOMA: " + (f.caption || "") + " — " +
+                    location.origin + location.pathname + "?foto=" + f.id + "#comunidad";
+                window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+            });
+
+            var btnReport = document.createElement("button");
+            btnReport.type = "button";
+            btnReport.className = "c-mini";
+            btnReport.textContent = "Reportar";
+            btnReport.addEventListener("click", function () {
+                if (!confirm("¿Reportar esta publicación?")) return;
+                fetch("/api/comunidad/reportar", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ tipo: "foto", id: f.id, _h: $c("c-hp") ? $c("c-hp").value : "" })
+                }).then(function () {
+                    alert("Gracias. Tu reporte fue enviado.");
+                    cCargar(true);
+                }).catch(function () { alert("No se pudo enviar el reporte."); });
+            });
+
+            actions.appendChild(btnShare);
+            actions.appendChild(btnReport);
+            info.appendChild(actions);
+            media.appendChild(info);
+            pkg.appendChild(media);
+
+            // --- side (comentarios) ---
+            var side = document.createElement("div");
+            side.className = "c-pkg-side";
+
+            var sideLabel = document.createElement("div");
+            sideLabel.className = "c-side-label";
+            sideLabel.textContent = "Comentarios";
+            side.appendChild(sideLabel);
+
+            var list = document.createElement("div");
+            list.className = "c-list";
+            var none = document.createElement("span");
+            none.className = "c-none";
+            none.textContent = "Cargando…";
+            list.appendChild(none);
+            side.appendChild(list);
+
+            var form = document.createElement("form");
+            form.className = "c-form";
+            form.onsubmit = function (e) { e.preventDefault(); };
+
+            var rowAlias = document.createElement("div");
+            rowAlias.className = "c-form-row";
+            var inAlias = document.createElement("input");
+            inAlias.type = "text";
+            inAlias.maxLength = 30;
+            inAlias.placeholder = "Pon tu pseudónimo";
+            inAlias.autocomplete = "nickname";
+            rowAlias.appendChild(inAlias);
+            form.appendChild(rowAlias);
+
+            var rowTexto = document.createElement("div");
+            rowTexto.className = "c-form-row";
+            var inTexto = document.createElement("textarea");
+            inTexto.maxLength = 500;
+            inTexto.placeholder = "Escribe un comentario…";
+            var btnSend = document.createElement("button");
+            btnSend.type = "button";
+            btnSend.className = "c-send";
+            btnSend.textContent = "Enviar";
+            rowTexto.appendChild(inTexto);
+            rowTexto.appendChild(btnSend);
+            form.appendChild(rowTexto);
+
+            var cMsgEl = document.createElement("div");
+            cMsgEl.className = "c-msg";
+            form.appendChild(cMsgEl);
+            side.appendChild(form);
+            pkg.appendChild(side);
+
+            btnSend.addEventListener("click", function () {
+                var alias = (inAlias.value || "").trim();
+                var texto = (inTexto.value || "").trim();
+                if (alias.length < 2) { cMsg(cMsgEl, "Alias 2-30 caracteres", "err"); return; }
+                if (texto.length < 2) { cMsg(cMsgEl, "Comentario vacío", "err"); return; }
+                cGuardarAlias(alias);
+                btnSend.disabled = true;
+                cGetToken().then(function (token) {
+                    if (token === null) {
+                        btnSend.disabled = false;
+                        cMsg(cMsgEl, "No se pudo verificar el navegador. Reintenta.", "err");
+                        return;
+                    }
+                    fetch("/api/comunidad/fotos/" + f.id + "/comentarios", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            alias: alias,
+                            texto: texto,
+                            _h: $c("c-hp") ? $c("c-hp").value : "",
+                            turnstile_token: token || ""
+                        })
+                    })
+                        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                        .then(function (res) {
+                            btnSend.disabled = false;
+                            if (!res.ok || res.d.status !== "success") {
+                                cMsg(cMsgEl, res.d.message || "No se pudo enviar", "err");
+                                return;
+                            }
+                            cMsg(cMsgEl, "Comentario enviado ✓", "ok");
+                            inTexto.value = "";
+                            cCargarComentarios(f.id, list);
+                        })
+                        .catch(function () {
+                            btnSend.disabled = false;
+                            cMsg(cMsgEl, "Error de red", "err");
+                        });
+                });
+            });
+
+            cCargarComentarios(f.id, list);
+            return pkg;
+        }
+
+        function cCargarComentarios(fotoId, list) {
+            fetch("/api/comunidad/fotos/" + fotoId + "/comentarios")
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!list || !list.isConnected) return;
+                    list.textContent = "";
+                    var lista = d.comentarios || [];
+                    if (!lista.length) {
+                        var none = document.createElement("span");
+                        none.className = "c-none";
+                        none.textContent = "Sin comentarios · sé el primero";
+                        list.appendChild(none);
+                        return;
+                    }
+                    lista.forEach(function (c) {
+                        var el = document.createElement("div");
+                        el.className = "c-comment";
+                        var head = document.createElement("div");
+                        head.className = "c-comment-head";
+                        var w = document.createElement("span");
+                        cSetText(w, c.alias || "");
+                        var t = document.createElement("span");
+                        t.className = "c-comment-when";
+                        cSetText(t, cFecha(c.created_at));
+                        head.appendChild(w);
+                        head.appendChild(t);
+                        var body = document.createElement("div");
+                        body.className = "c-comment-body";
+                        cSetText(body, c.texto || "");
+                        el.appendChild(head);
+                        el.appendChild(body);
+                        list.appendChild(el);
+                    });
+                    list.scrollTop = list.scrollHeight;
+                })
+                .catch(function () {});
+        }
+
+        function cCargar(reset) {
+            if (cCargando) return;
+            cCargando = true;
+            if (reset) {
+                cCursor = 0;
+                if (!cFocoHecho) cFocoPaginas = 0;
+                var track0 = $c("c-track");
+                if (track0) track0.textContent = "";
+            }
+            var url = "/api/comunidad/fotos?limit=12" + (cCursor ? "&cursor=" + cCursor : "");
+            fetch(url)
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    cCargando = false;
+                    if (d.status !== "success") return;
+                    var track = $c("c-track");
+                    if (!track) return;
+                    (d.fotos || []).forEach(function (f) {
+                        track.appendChild(cCrearPaquete(f));
+                    });
+                    cCursor = d.next_cursor || 0;
+                    var vacio = $c("c-empty");
+                    var load = $c("c-load-wrap");
+                    var wrapC = $c("c-carousel-wrap");
+                    var sinFotos = track.children.length === 0;
+                    if (wrapC) wrapC.style.display = sinFotos ? "none" : "";
+                    if (vacio) vacio.hidden = !sinFotos;
+                    if (load) load.hidden = !d.next_cursor || sinFotos;
+                    cActualizarNav();
+                    if (cIrAFoto()) return;
+                    // Enlace compartido a una foto que no está en esta página:
+                    // sigue cargando hasta encontrarla (o agotar el feed).
+                    if (cFocoId && cCursor && cFocoPaginas < 25) {
+                        cFocoPaginas++;
+                        cCargar(false);
+                        return;
+                    }
+                    if (cFocoId) cFocoHecho = true;
+                })
+                .catch(function () { cCargando = false; });
+        }
+
+        function cIrAFoto() {
+            if (!cFocoId || cFocoHecho) return true;
+            try {
+                var track = $c("c-track");
+                var el = track && track.querySelector('[data-id="' + cFocoId + '"]');
+                if (!el) return false;
+                cFocoHecho = true;
+                setTimeout(function () {
+                    el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                }, 150);
+                return true;
+            } catch (e) { return true; }
+        }
+
+        // --- arrastre con puntero (mouse/trackpad) + rueda horizontal ---
+        function cActivarArrastre(track) {
+            var drag = { down: false, moved: false, startX: 0, startLeft: 0, pid: null };
+            track.addEventListener("pointerdown", function (e) {
+                if (e.pointerType === "mouse" && e.button !== 0) return;
+                drag.down = true;
+                drag.moved = false;
+                drag.startX = e.clientX;
+                drag.startLeft = track.scrollLeft;
+                drag.pid = e.pointerId;
+            });
+            track.addEventListener("pointermove", function (e) {
+                if (!drag.down) return;
+                var dx = e.clientX - drag.startX;
+                if (!drag.moved && Math.abs(dx) > 6) {
+                    drag.moved = true;
+                    track.classList.add("c-dragging");
+                    try { track.setPointerCapture(drag.pid); } catch (_) {}
+                }
+                if (drag.moved) {
+                    e.preventDefault();
+                    track.scrollLeft = drag.startLeft - dx;
+                }
+            });
+            function cFinDrag() {
+                if (!drag.down) return;
+                drag.down = false;
+                track.classList.remove("c-dragging");
+                if (drag.moved) { try { track.releasePointerCapture(drag.pid); } catch (_) {} }
+                drag.moved = false;
+            }
+            track.addEventListener("pointerup", cFinDrag);
+            track.addEventListener("pointercancel", cFinDrag);
+            track.addEventListener("pointerleave", function () { if (drag.down && !drag.moved) cFinDrag(); });
+            // Rueda horizontal (trackpad): mueve el carrusel sin secuestrar el scroll vertical.
+            track.addEventListener("wheel", function (e) {
+                if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
+                    e.preventDefault();
+                    track.scrollLeft += e.deltaX;
+                }
+            }, { passive: false });
+
+            // Efecto de proximidad (igual que el carrusel de proyectos): al acercar
+            // el puntero a los bordes, el carrusel se desplaza suavemente solo.
+            var touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+            if (!touch) {
+                var proxT = 0, proxC = 0, proxActive = false;
+                var wrap = track.parentElement || track;
+                track.style.scrollSnapType = "none"; // evita pelear con el avance continuo
+                wrap.addEventListener("mousemove", function (e) {
+                    if (drag.down) { proxT = 0; return; }
+                    var rect = track.getBoundingClientRect();
+                    var x = e.clientX - rect.left;
+                    var edge = rect.width * 0.3;
+                    var maxScroll = window.innerWidth <= 768 ? 80 : 40;
+                    if (x < edge) proxT = -((edge - x) / edge) * maxScroll;
+                    else if (x > rect.width - edge) proxT = ((x - (rect.width - edge)) / edge) * maxScroll;
+                    else proxT = 0;
+                    if (proxT !== 0 && !proxActive) {
+                        proxActive = true;
+                        track.style.scrollBehavior = "auto";
+                    }
+                });
+                wrap.addEventListener("mouseleave", function () { proxT = 0; });
+                (function proxLoop() {
+                    proxC += (proxT - proxC) * 0.06;
+                    if (Math.abs(proxC) > 0.1) track.scrollLeft += proxC;
+                    if (proxT === 0 && Math.abs(proxC) < 0.2 && proxActive) {
+                        proxActive = false; proxC = 0; track.style.scrollBehavior = "";
+                    }
+                    requestAnimationFrame(proxLoop);
+                })();
+            }
+        }
+
+        // --- config + UI ---
+        function cInit() {
+            var track = $c("c-track");
+            if (track) {
+                track.addEventListener("scroll", cActualizarNav, { passive: true });
+                window.addEventListener("resize", cActualizarNav);
+                cActivarArrastre(track);
+            }
+            if ($c("c-prev")) $c("c-prev").addEventListener("click", function () { cScroll(-1); });
+            if ($c("c-next")) $c("c-next").addEventListener("click", function () { cScroll(1); });
+            if ($c("c-more")) $c("c-more").addEventListener("click", function () { cCargar(false); });
+            if ($c("c-open-upload")) $c("c-open-upload").addEventListener("click", cAbrirUpload);
+            if ($c("c-empty-btn")) $c("c-empty-btn").addEventListener("click", cAbrirUpload);
+            if ($c("c-up-close")) $c("c-up-close").addEventListener("click", cCerrarUpload);
+            if ($c("c-up-send")) $c("c-up-send").addEventListener("click", cSubirFoto);
+
+            var legal = $c("c-legal");
+            document.querySelectorAll(".c-legal-link").forEach(function (a) {
+                a.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    if (legal) legal.classList.add("open");
+                });
+            });
+            if (legal) legal.addEventListener("click", function (e) { if (e.target === legal) legal.classList.remove("open"); });
+            if ($c("c-legal-close")) $c("c-legal-close").addEventListener("click", function () { if (legal) legal.classList.remove("open"); });
+
+            var drop = $c("c-drop");
+            var file = $c("c-file");
+            if (drop && file) {
+                drop.addEventListener("click", function () { file.click(); });
+                file.addEventListener("change", function (e) {
+                    cSelArchivo(e.target.files && e.target.files[0]);
+                });
+                ["dragenter", "dragover"].forEach(function (ev) {
+                    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("drag"); });
+                });
+                ["dragleave", "drop"].forEach(function (ev) {
+                    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove("drag"); });
+                });
+                drop.addEventListener("drop", function (e) {
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        cSelArchivo(e.dataTransfer.files[0]);
+                    }
+                });
+            }
+
+            var overlay = $c("c-upload");
+            if (overlay) {
+                overlay.addEventListener("click", function (e) {
+                    if (e.target === overlay) cCerrarUpload();
+                });
+            }
+            document.addEventListener("keydown", function (e) {
+                if (e.key !== "Escape") return;
+                if (overlay && overlay.classList.contains("open")) cCerrarUpload();
+                var lg = $c("c-legal");
+                if (lg && lg.classList.contains("open")) lg.classList.remove("open");
+            });
+
+            fetch("/api/comunidad/config")
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d && d.status === "success") {
+                        CCFG = d;
+                        if (CCFG.vida_horas) {
+                            cSetText($c("c-vida"), "Vive " + CCFG.vida_horas + " horas · luego desaparece");
+                        }
+                        cCargarTurnstile();
+                    }
+                })
+                .catch(function () {})
+                .then(function () { cCargar(true); });
+        }
+
+        function cAbrirUpload() {
+            cMsg($c("c-up-msg"), "");
+            if ($c("c-up-alias") && !$c("c-up-alias").value) {
+                $c("c-up-alias").value = cAliasLocal();
+            }
+            var o = $c("c-upload");
+            if (o) o.classList.add("open");
+        }
+        function cCerrarUpload() {
+            var o = $c("c-upload");
+            if (o) o.classList.remove("open");
+            cResetForm();
+        }
+        function cResetForm() {
+            cArchivo = null;
+            if ($c("c-file")) $c("c-file").value = "";
+            if ($c("c-drop")) $c("c-drop").classList.remove("has-file");
+            if ($c("c-drop-preview")) $c("c-drop-preview").src = "";
+            if ($c("c-up-caption")) $c("c-up-caption").value = "";
+            if ($c("c-up-consent")) $c("c-up-consent").checked = false;
+        }
+        function cSelArchivo(file) {
+            if (!file) return;
+            if (file.size > 8 * 1024 * 1024) {
+                cMsg($c("c-up-msg"), "La imagen supera los 8 MB", "err");
+                return;
+            }
+            cArchivo = file;
+            var url = URL.createObjectURL(file);
+            if ($c("c-drop-preview")) $c("c-drop-preview").src = url;
+            if ($c("c-drop")) $c("c-drop").classList.add("has-file");
+            cMsg($c("c-up-msg"), "");
+        }
+        function cSubirFoto() {
+            var caption = ($c("c-up-caption") && $c("c-up-caption").value || "").trim();
+            var alias = ($c("c-up-alias") && $c("c-up-alias").value || "").trim();
+            var m = $c("c-up-msg");
+            if (!cArchivo) { cMsg(m, "Elige una imagen", "err"); return; }
+            if (caption.length < 3) { cMsg(m, "Pie de foto (mín. 3 caracteres)", "err"); return; }
+            if (alias.length < 2) { cMsg(m, "Alias (2-30 caracteres)", "err"); return; }
+            if (!$c("c-up-consent") || !$c("c-up-consent").checked) {
+                cMsg(m, "Debes aceptar el aviso de privacidad y los términos", "err");
+                return;
+            }
+            cGuardarAlias(alias);
+
+            var btn = $c("c-up-send");
+            if (btn) { btn.disabled = true; cSetText(btn, "Publicando…"); }
+            cMsg(m, "");
+
+            cGetToken().then(function (token) {
+                if (token === null) {
+                    if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
+                    cMsg(m, "No se pudo verificar el navegador. Reintenta.", "err");
+                    return;
+                }
+                var fd = new FormData();
+                fd.append("foto", cArchivo);
+                fd.append("caption", caption);
+                fd.append("alias", alias);
+                fd.append("_h", $c("c-hp") ? $c("c-hp").value : "");
+                fd.append("consent", "1");
+                fd.append("turnstile_token", token || "");
+
+                fetch("/api/comunidad/fotos", { method: "POST", body: fd })
+                    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                    .then(function (res) {
+                        if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
+                        if (!res.ok || res.d.status !== "success") {
+                            cMsg(m, res.d.message || "No se pudo subir", "err");
+                            return;
+                        }
+                        cMsg(m, "¡Publicada! ✓", "ok");
+                        setTimeout(function () {
+                            cCerrarUpload();
+                            cCargar(true);
+                            var sec = $c("comunidad");
+                            if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }, 600);
+                    })
+                    .catch(function () {
+                        if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
+                        cMsg(m, "Error de red", "err");
+                    });
+            });
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", cInit);
+        } else {
+            cInit();
+        }
+    })();
 </script>
 </body>
 </html>

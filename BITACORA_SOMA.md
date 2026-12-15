@@ -1,5 +1,82 @@
 # MEMORIA EVOLUTIVA - SOMA TALLER VIRTUAL DE ARQUITECTURA
 
+## Sesión: 2026-12-14 — Endurecimiento de Comunidad (crítico + legales + quick wins)
+
+### Qué se hizo
+Se atacó el análisis crítico paso a paso, con soluciones **gratuitas** (decisión de Juan: aún no pagar nada).
+
+1. **Turnstile real**: widget invisible único; `cGetToken()` carga el script `render=explicit`, ejecuta y obtiene token fresco por envío (reset+execute, readiness 10 s, timeout 20 s). Subida y comentarios mandan `turnstile_token` real; en local sigue en `dev_mode` (sin sitekey/secret).
+2. **IP real tras proxy**: `ProxyFix` (`x_for=1, x_proto=1, x_host=1`) en `server.py`; `_ip()` prefiere `CF-Connecting-IP` → `X-Forwarded-For` → `remote_addr`.
+3. **Rate limits en BD** (no memoria por worker): tabla `comunidad_rate (id, clave, ts)` + índice `idx_comunidad_rate`; `rate_check/rate_commit/rate_ok` con fallback a memoria. Sirve para límites por IP reales en gunicorn multi-worker.
+4. **Moderación de imágenes local (NSFW)**: `nudenet==3.4.2` (onnxruntime, opencv-headless) en el venv; `_nsfw_check(img)` dentro de `procesar_foto` (umbral 0.6, 5 clases EXPOSED; respeta `NSFW_ENABLED`). Verificado: detector inicia ~1.8 s y deja pasar arquitectura.
+5. **Reportes con dedup**: tabla `comunidad_reportes (tipo, ref_id, ip_hash)` + índice único; `com_reportar` inserta 1 reporte por IP/publicación (carrera → duplicado) y oculta al llegar a **8**. Respuesta neutra.
+6. **Alias reservados + insignia oficial**: `ALIAS_RESERVADOS` (soma, soma arquitectura, admin, oficial…) normalizados; se rechaza su uso al publicar/comentar. El feed expone `oficial` y el carrusel pinta insignia **Oficial**.
+7. **Legal**: modal "Aviso de privacidad y términos" (LFPDPPP breve: responsable, finalidades, retención 96 h, derechos ARCO, permiso de imagen) + checkbox de consentimiento obligatorio en la subida (frontend y backend `consent=1`).
+8. **Quick wins**: carrusel usa `thumb` (antes full-size), errores JSON en subida, deep link **WhatsApp por publicación** (`?foto=<id>#comunidad` + auto-scroll al card), **countdown de vida** por post ("Vive Xh / X días" o "Destacada" si fijada), **recordar nickname** (prefill `soma_alias`, sin default "soma").
+9. **Storage en Supabase Storage (opcional, gratis)**: capa `guardar_bytes/leer_archivo/borrar_archivo/listar_archivos` vía REST HTTPS (sin dependencias) con **fallback a disco**. Se activa con `SUPABASE_STORAGE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_STORAGE_BUCKET`. `serve_recursos` hace streaming desde Storage si el archivo no está en disco, así Cloudflare lo cachea en el edge. Endpoint admin `POST /admin/comunidad/migrar-storage` sube las fotos locales existentes (idempotente). Probado con un mock HTTP local (subir/leer/listar/borrar/migrar).
+10. **Se eliminó DeepSeek**: ya no hay revisión IA ni job diario; la moderación es **manual** del taller con `POST /admin/comunidad/eliminar` `{tipo: foto|comentario, id}` (Basic Auth), que borra la fila, sus comentarios/reportes y los archivos. `IA_API_KEY` fuera de `.env.example`.
+11. **Panel de moderación `/admin/comunidad`**: página privada (misma Basic Auth del dashboard) con tarjetas de fotos (thumb, alias, fecha, fijada/oculta/reportes) y lista de comentarios, cada una con botón **Eliminar** (confirmación y recarga). Datos por `GET /admin/comunidad/datos`. Verificado con Puppeteer: 2 fotos, 1 comentario, 3 botones, thumbs cargan, 0 errores JS (solo 404 heredado de favicon).
+12. **P0 de seguridad**: Turnstile **fail-closed en producción** (si falta `TURNSTILE_SECRET` con `RENDER`/`FLASK_ENV=production`/`SOMA_ENV=production` se rechazan las escrituras; en local sigue `dev`), y **aviso por correo** al taller cuando un contenido se oculta solo al llegar a 8 reportes (`set_notificador` desde `server.py`). Probado: local `(True,'dev')`, `RENDER=1` → `(False,'captcha no configurado')`, notificador dispara con el cuerpo esperado.
+13. **Anti "decompression bomb"**: `Image.MAX_IMAGE_PIXELS = 40 MP` + rechazo explícito de imágenes con más píxeles ("La imagen tiene demasiados píxeles"). Probado: 800×600 pasa; PNG 7000×7000 (49 MP, 143 KB) se rechaza.
+14. **Supabase Storage ACTIVADO**: bucket privado `comunidad` creado por API (`POST /storage/v1/bucket` → 200) y `SUPABASE_STORAGE_URL`/`SUPABASE_STORAGE_BUCKET`/`SUPABASE_SERVICE_KEY` en `.env` (clave nueva `sb_secret_...`, solo servidor). `POST /admin/comunidad/migrar-storage` subió 2 archivos (la foto 9 ya había expirado por el purge). Verificado: con los archivos locales movidos temporalmente, `/recursos_graficos/comunidad/<uuid>.webp` responde 200 `image/webp` (full 256,586 B y thumb 17,606 B); roundtrip remoto subir/leer/borrar OK (objeto de prueba eliminado). Los archivos locales se conservan como respaldo.
+15. **Deep link a fotos fuera de la primera página**: si `?foto=<id>` no está entre las 12 primeras, el feed ahora sigue cargando páginas automáticamente hasta encontrarla (tope 25 páginas / 300 posts) y luego centra la tarjeta. Si la foto ya expiró, deja de paginar al agotar el feed (no hay bucle). `cFocoId` se sanitiza a dígitos (evita inyección en el selector). Verificado con Puppeteer interceptando el feed: objetivo en página 3 → 3 fetches, 36 tarjetas y centrado exacto (400=400); inexistente → 3 fetches y sin bucle; foto real 7 centrada; id 9 expirada sin bucle.
+16. **Comunidad vacía + placeholder**: se desfijó la foto 7 (`fijado=0`; ya superaba las 96 h, así que sale del feed y el purge la eliminará con sus archivos en ≤6 h). El estado vacío ahora es una tarjeta con logo de cámara SVG, título "La primera foto la pones tú.", subtítulo y CTA "+ Subir la primera foto" que abre el modal; el carrusel se oculta sin fotos y reaparece al haber al menos una. Verificado con Puppeteer (1440×900 y 390×844): placeholder visible, sin overflow, CTA abre el modal; con 1 foto sintética el placeholder se oculta y vuelve el carrusel.
+17. **Responsive de tarjetas**: en celular vertical las tarjetas usan el ancho disponible con 24 px de margen (flechas ocultas; swipe nativo) y la imagen conserva su proporción (400×225 → 341×192, sin recorte). En horizontal ≤768×≤520 la tarjeta pasa a dos columnas (foto izquierda, comentarios derecha) con `max-height: 54vh`; se corrigió el solapamiento de textos sobre la imagen y se **ocultan los botones flotantes** `.wa-btn`/`.soma-btn` en landscape (`max-height: 520px`) para que no tapen ENVIAR. Verificado con Puppeteer: 390×844 y 360×800 (márgenes 24/22 px, overflow 0), 667×375, 740×360, 844×390, 800×360 y 932×430 (tarjeta dentro de pantalla, sin intersección media/side, flotantes `display:none`; en vertical siguen visibles).
+18. **Fix horizontal real (reporte de Juan: “el carrusel me corta una línea de la tarjeta” y “la imagen queda recortada por el pie”)**: causa raíz encontrada — en pantallas bajas (barra del navegador visible) el contenido de la columna foto (imagen + pie con alias/caption) medía más que la tarjeta fijada por `54vh`; ese sobrante desbordaba la tarjeta y `#comunidad{overflow:hidden}` lo recortaba. Además `100vh` en móvil sobreestima el alto visible. Solución: en `@media (max-height:520px)` (se reconoce landscape por el **alto**, no por el ancho, así cubre 844×390, 932×430, etc.):
+    - `#comunidad` usa `height:100svh` (fallback `100vh`) y la tarjeta llena el espacio restante (`height:100%`, sin `max-height`).
+    - Encabezado compacto en una fila: subtítulo y badge ocultos, título más chico y “+ Subir foto” al lado; `padding-right:48px` para no chocar con el botón fijo del menú.
+    - `.c-pkg-media`/`.c-pkg-side` con `min-height:0` y `overflow:hidden`; imagen `flex:1` + `object-fit:contain` (se ve completa, sin recorte) y pie compacto; comentarios con scroll propio y formulario fijo.
+    - Formulario: textarea y ENVIAR en la misma fila (`width:auto`), sin aplastar el textarea.
+    - Modales de subida/legal usan `max-height:calc(100svh - 40px)`.
+    Verificado con Puppeteer en 568×320, 667×375/320/300, 844×390/320/300, 932×430 y 1024×500: tarjeta e info dentro de la sección (≤17 px de margen inferior), formulario completo, sin solapamiento con el menú, imagen `contain`, 0 overflow horizontal. Vertical (390×844, 360×800, 320×568) intacto; se subió `.c-pkg-side` a `max-height:38vh` para que el formulario no se recorte en pantallas muy angostas. Desktop 1440×900 sin cambios.
+
+### Verificación
+- Migraciones aplicadas al reiniciar: `comunidad_rate`, `comunidad_reportes` e índices existen.
+- API: reporte duplicado → `reports=1` (no 2); sin consentimiento → 400; alias "SOMA" → 400 "reservado"; eliminar foto → borra fila, comentario, reportes y archivos (200).
+- Puppeteer desktop: thumbs correctos, insignia Oficial, "Destacada"/"Vive X h", modal legal abre/cierra, 0 errores JS (solo el 401 heredado de `/favicon.ico`).
+- Puppeteer móvil 390×844 con `?foto=9`: sin overflow (`scrollWidth=390`), carrusel salta al card (trackLeft 305).
+
+### Pendiente
+- Configurar en Render `TURNSTILE_SITE_KEY/SECRET`, `IA_API_KEY`, `COMMUNITY_SALT` (Turnstile sigue dev_mode en local).
+- **Activar storage**: crear bucket `comunidad` en Supabase, poner `SUPABASE_STORAGE_URL/SERVICE_KEY` y ejecutar `POST /admin/comunidad/migrar-storage`; desactivar el disco efímero de Render.
+- Commit/push (pendiente de aprobación).
+
+---
+
+## Sesión: 2026-12-10 — Comunidad SOMA (red social efímera de arquitectura)
+
+### Estado actual (cierre de día)
+**La Comunidad es ahora la sección `#comunidad` de la portada** (entre Proyectos y Evolución), titulada **"Red efímera de arquitectura"**. Layout de **carrusel horizontal con ◀ ▶**: cada paquete muestra foto + caption/alias a la izquierda y comentarios con scroll + formulario a la derecha; en móvil el paquete se apila. Menú y numeración de secciones actualizados. Backend completo (WebP, rate-limits, purge 96 h, IA DeepSeek, Turnstile dev). Pendiente: keys para producción y storage.
+
+### Qué se hizo
+1. **Punto de recuperación**: commit `6b684c9` "estado pre-comunidad".
+2. **Decisiones de Juan**: alias visible · publicación directa + revisión IA diaria · solo en portada (sin teaser aparte) · Turnstile · comentarios viven 96 h.
+3. **Backend** `backend/comunidad.py` + integración `server.py` (fix transaccional PG: commit tras CREATE TABLE/índices porque un statement en error aborta toda la transacción).
+4. **Frontend en portada**: sección `#comunidad` con carrusel de paquetes (foto+caption | comentarios scroll+form), modal de subida, WhatsApp/reportar, `textContent` anti-XSS. Título "Red efímera de arquitectura".
+5. **Móvil**: paquete apilado, ancho `calc(100vw-110px)`, botón ENVIAR full-width, sin overflow horizontal de página.
+6. **Rate-limit**: solo consume cuota en publicaciones exitosas (`rate_check`/`rate_commit`).
+7. **Verificación**: Puppeteer desktop (1440×900) y móvil (390×844) — 2 paquetes, comentarios cargan y se envían, carrusel avanza, 0 errores JS.
+
+### Ajustes post-cierre (misma fecha)
+- **Portada inicial permanente**: columna `comunidad_fotos.fijado`; foto real de Juan (id 7) fijada (`fijado=1`), siempre primera y exenta del purge de 96 h (igual sus comentarios). Se eliminaron las fotos/comentarios de prueba (cuadros de colores). El feed ordena `fijado DESC, id DESC`.
+- **Arrastre con puntero** en el carrusel (mouse/trackpad): `pointerdown/move/up`, captura solo tras superar 6 px, snap desactivado durante el arrastre, y rueda horizontal (`deltaX`) sin secuestrar el scroll vertical. Verificado: scrollLeft 2→362 con arrastre.
+- **Efecto de proximidad** (igual que el carrusel de Proyectos): al acercar el puntero a los bordes (30% del ancho) el carrusel avanza/retrocede solo (rAF, lerp 0.06); se detiene al centro y en `mouseleave`. Verificado: borde derecho 2→361, centro se detiene, borde izquierdo 361→0.
+- **Más aire**: paquete `920px/62vh` → `780px/54vh`, gap 18→22 px; fotos y panel de chat más compactos.
+- **Copy / header**: subtítulo → "Comparte la arquitectura que te gusta y haz un comentario."; botón "+ Subir foto" debajo del subtítulo; badge "Vive 96 horas" a la derecha. Inputs de alias → label **"Nickname"**, placeholder **"Pon tu pseudónimo"**, sin valor por defecto.
+- **Contenido real cargado por Juan**: foto id 7 (fijada) + id 9 "comedor con escalera"; comentario "muy buena propuesta" en la foto 7.
+
+### Archivos creados/modificados
+- `backend/comunidad.py`, `backend/server.py`, `web/comunidad.html` (secundaria), `web/Pagina Web 6.html` (sección + menú + CSS/JS), `.env.example`, requirements, docs.
+
+### Próxima sesión (continuar aquí)
+1. **Producción**: configurar en Render `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `IA_API_KEY`, `COMMUNITY_SALT` (hoy Turnstile corre en dev_mode sin secret).
+2. **Storage**: decidir Supabase Storage (el disco de Render es efímero) — la capa `guardar_bytes`/`borrar_archivo` ya está abstraída.
+3. **Probar IA real** (DeepSeek) en revisión manual + correo de avisos (Brevo da 401 en local por IP no allowlisteada; en Render funciona).
+4. **Commit/push** de la sesión (pendiente de aprobación de Juan).
+5. Opcional: limpiar `web/comunidad.html` (página secundaria) o dejarla como ruta de respaldo.
+
+---
+
 ## Sesión: 2026-10-21 — Proyecto "Casa Alpha" al carrusel + arreglo del desplazamiento del carrusel en desktop
 
 ### Estado actual (cierre de día)
