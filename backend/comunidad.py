@@ -484,7 +484,11 @@ def verificar_turnstile(token):
         )
         resp = urllib.request.urlopen(req, timeout=15)
         out = json.loads(resp.read().decode())
-        return bool(out.get("ok")), (out.get("error-codes") or ["captcha invalido"])[0]
+        exito = out.get("success", out.get("ok"))
+        motivo = (out.get("error-codes") or ["captcha invalido"])[0]
+        if not exito:
+            print(f"[COMUNIDAD] Turnstile rechazado: {motivo}")
+        return bool(exito), motivo
     except Exception as e:
         # Si Cloudflare no responde, no bloqueamos al usuario real:
         # el rate-limit + honeypot siguen activos. Se registra el fallo.
