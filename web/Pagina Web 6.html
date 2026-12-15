@@ -2661,32 +2661,43 @@
             if (!window.turnstile || cTs.ready) return;
             var cont = document.createElement("div");
             cont.id = "c-ts-box";
-            cont.style.display = "none";
+            // Visible (pero solo se muestra si Cloudflare pide interacción):
+            // un contenedor display:none impide resolver el reto en varios navegadores.
+            cont.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:99999;max-width:calc(100vw - 24px);";
             document.body.appendChild(cont);
             try {
                 cTs.widgetId = window.turnstile.render(cont, {
                     sitekey: CCFG.turnstile_site_key,
+                    appearance: "interaction-only",
                     callback: function (token) {
                         if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(token || ""); }
                     },
-                    "error-callback": function () {
+                    "error-callback": function (code) {
+                        cTs.lastError = String(code || "error");
+                        try { console.warn("[Turnstile] error:", code); } catch (_) {}
                         if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
                     },
                     "expired-callback": function () {
+                        cTs.lastError = "expired";
                         if (cTs.resolve) { var r = cTs.resolve; cTs.resolve = null; r(null); }
                     }
                 });
                 cTs.ready = true;
-            } catch (e) {}
+            } catch (e) { cTs.lastError = String(e); }
         }
         function cEjecutarTurnstile() {
             return new Promise(function (resolve) {
                 cTs.resolve = resolve;
+                cTs.lastError = "";
                 try { window.turnstile.reset(cTs.widgetId); } catch (e) {}
                 try { window.turnstile.execute(cTs.widgetId); }
-                catch (e) { if (cTs.resolve) { cTs.resolve = null; resolve(null); } }
+                catch (e) { cTs.lastError = String(e); if (cTs.resolve) { cTs.resolve = null; resolve(null); } }
                 setTimeout(function () {
-                    if (cTs.resolve === resolve) { cTs.resolve = null; resolve(null); }
+                    if (cTs.resolve === resolve) {
+                        cTs.resolve = null;
+                        if (!cTs.lastError) cTs.lastError = "timeout";
+                        resolve(null);
+                    }
                 }, 20000);
             });
         }
@@ -2867,7 +2878,7 @@
                 cGetToken().then(function (token) {
                     if (token === null) {
                         btnSend.disabled = false;
-                        cMsg(cMsgEl, "No se pudo verificar el navegador. Reintenta.", "err");
+                        cMsg(cMsgEl, "No se pudo verificar el navegador" + (cTs.lastError ? " (" + cTs.lastError + ")" : "") + ". Reintenta.", "err");
                         return;
                     }
                     fetch("/api/comunidad/fotos/" + f.id + "/comentarios", {
@@ -3198,7 +3209,7 @@
             cGetToken().then(function (token) {
                 if (token === null) {
                     if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
-                    cMsg(m, "No se pudo verificar el navegador. Reintenta.", "err");
+                    cMsg(m, "No se pudo verificar el navegador" + (cTs.lastError ? " (" + cTs.lastError + ")" : "") + ". Reintenta.", "err");
                     return;
                 }
                 var fd = new FormData();
