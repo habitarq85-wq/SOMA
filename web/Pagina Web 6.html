@@ -3685,6 +3685,19 @@
             var file = new File([blob], "video." + ext, { type: mime });
             cSelArchivo(file);
         }
+        function cLeerArchivoBlob(f) {
+            if (f.arrayBuffer) {
+                return f.arrayBuffer().then(function (buf) {
+                    return new Blob([buf], { type: f.type || "application/octet-stream" });
+                });
+            }
+            return new Promise(function (resolve, reject) {
+                var fr = new FileReader();
+                fr.onload = function () { resolve(new Blob([fr.result], { type: f.type || "application/octet-stream" })); };
+                fr.onerror = function () { reject(fr.error || new Error("lectura fallida")); };
+                fr.readAsArrayBuffer(f);
+            });
+        }
         function cSubirFoto() {
             var caption = ($c("c-up-caption") && $c("c-up-caption").value || "").trim();
             var alias = ($c("c-up-alias") && $c("c-up-alias").value || "").trim();
@@ -3731,16 +3744,18 @@
                     cMsg(m, em, "err");
                     return;
                 }
-                var fd = new FormData();
-                fd.append("foto", cArchivo, cArchivo.name || "foto");
-                fd.append("caption", caption);
-                fd.append("alias", alias);
-                fd.append("_h", $c("c-hp") ? $c("c-hp").value : "");
-                fd.append("consent", "1");
-                fd.append("turnstile_token", token || "");
+                var _nombreArchivo = cArchivo.name || "foto";
+                cLeerArchivoBlob(cArchivo).then(function (blob) {
+                    var fd = new FormData();
+                    fd.append("foto", blob, _nombreArchivo);
+                    fd.append("caption", caption);
+                    fd.append("alias", alias);
+                    fd.append("_h", $c("c-hp") ? $c("c-hp").value : "");
+                    fd.append("consent", "1");
+                    fd.append("turnstile_token", token || "");
 
-                cConsumirToken();
-                fetch("/api/comunidad/fotos", { method: "POST", body: fd })
+                    cConsumirToken();
+                    return fetch("/api/comunidad/fotos", { method: "POST", body: fd })
                     .then(function (r) {
                         return r.text().then(function (t) {
                             var d = null;
@@ -3772,6 +3787,12 @@
                         _diag("network", "Error de red", det);
                         cMsg(m, "Error de red (" + (e && e.message ? e.message : "conexión interrumpida") + ")", "err");
                     });
+                }).catch(function (e) {
+                    if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
+                    var det2 = (e && (e.name + ": " + e.message)) || "lectura fallida";
+                    _diag("read", "No se pudo leer el archivo", det2);
+                    cMsg(m, "No se pudo leer el archivo del teléfono. Intenta con otra foto. (" + (e && e.message ? e.message : det2) + ")", "err");
+                });
             });
         }
 
