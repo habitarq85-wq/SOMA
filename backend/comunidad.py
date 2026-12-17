@@ -960,6 +960,40 @@ def register(app):
     def com_challenge():
         return jsonify(crear_desafio_pow())
 
+    @app.route("/api/comunidad/diag", methods=["POST"])
+    def com_diag():
+        data = request.get_json(silent=True) or request.form
+        def cut(k, n=500):
+            return str(data.get(k, ""))[:n]
+        try:
+            tam = data.get("tamano")
+            try:
+                tam = int(tam)
+            except (TypeError, ValueError):
+                tam = 0
+            elapsed = data.get("elapsed_ms")
+            try:
+                elapsed = int(elapsed)
+            except (TypeError, ValueError):
+                elapsed = 0
+            online = data.get("online")
+            online = None if online is None else bool(online)
+            conn = get_connection()
+            try:
+                execute(conn,
+                    "INSERT INTO comunidad_diag "
+                    "(created_at, stage, message, detail, archivo, tamano, mime, elapsed_ms, ua, online, extra) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (ahora_iso(), cut("stage", 40), cut("message"), cut("detail", 1000),
+                     cut("archivo", 200), tam, cut("mime", 100), elapsed,
+                     cut("ua", 400), online, cut("extra", 1000)))
+                conn.commit()
+            finally:
+                conn.close()
+        except Exception:
+            log.exception("com_diag: no se pudo registrar")
+        return jsonify({"status": "success"})
+
     # ---- Feed paginado (solo vivos: últimos 96 h, no ocultos) ----
     @app.route("/api/comunidad/fotos")
     def com_fotos():

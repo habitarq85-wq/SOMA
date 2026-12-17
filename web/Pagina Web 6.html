@@ -3698,6 +3698,27 @@
             }
             cGuardarAlias(alias);
 
+            var _diagT0 = Date.now();
+            function _diag(stage, msg, detail, extra) {
+                try {
+                    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+                    fetch("/api/comunidad/diag", {
+                        method: "POST", keepalive: true,
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            stage: stage, message: msg || "", detail: detail || "",
+                            archivo: (cArchivo && cArchivo.name) || "",
+                            tamano: (cArchivo && cArchivo.size) || 0,
+                            mime: (cArchivo && cArchivo.type) || "",
+                            elapsed_ms: Date.now() - _diagT0,
+                            ua: navigator.userAgent || "",
+                            online: navigator.onLine,
+                            extra: extra || ("tipo_conexion=" + (conn.effectiveType || "?") + ";downlink=" + (conn.downlink || "?") + ";rtt=" + (conn.rtt || "?"))
+                        })
+                    }).catch(function () {});
+                } catch (e) {}
+            }
+
             var btn = $c("c-up-send");
             if (btn) { btn.disabled = true; cSetText(btn, "Publicando…"); }
             cMsg(m, "");
@@ -3705,7 +3726,9 @@
             cGetToken().then(function (token) {
                 if (token === null) {
                     if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
-                    cMsg(m, "No se pudo verificar el navegador" + (cTs.lastError ? " (" + cTs.lastError + ")" : "") + ". Reintenta.", "err");
+                    var em = "No se pudo verificar el navegador" + (cTs.lastError ? " (" + cTs.lastError + ")" : "") + ". Reintenta.";
+                    _diag("token", em, cTs.lastError || "null");
+                    cMsg(m, em, "err");
                     return;
                 }
                 var fd = new FormData();
@@ -3723,15 +3746,18 @@
                             var d = null;
                             try { d = JSON.parse(t); } catch (e) {}
                             if (!d) d = { status: "error", message: "Respuesta inesperada del servidor (" + r.status + ")" };
-                            return { ok: r.ok, d: d };
+                            return { ok: r.ok, status: r.status, d: d };
                         });
                     })
                     .then(function (res) {
                         if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
                         if (!res.ok || res.d.status !== "success") {
-                            cMsg(m, res.d.message || "No se pudo subir", "err");
+                            var em2 = res.d.message || "No se pudo subir";
+                            _diag("http", em2, "HTTP " + res.status);
+                            cMsg(m, em2, "err");
                             return;
                         }
+                        _diag("ok", "publicado", "");
                         cMsg(m, "¡Publicado! ✓", "ok");
                         setTimeout(function () {
                             cCerrarUpload();
@@ -3740,9 +3766,11 @@
                             if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
                         }, 600);
                     })
-                    .catch(function () {
+                    .catch(function (e) {
                         if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
-                        cMsg(m, "Error de red", "err");
+                        var det = (e && (e.name + ": " + e.message)) || "fetch rechazado";
+                        _diag("network", "Error de red", det);
+                        cMsg(m, "Error de red (" + (e && e.message ? e.message : "conexión interrumpida") + ")", "err");
                     });
             });
         }
