@@ -2740,6 +2740,7 @@
         var cFocoHecho = false;
         var cFocoPaginas = 0;
         var cArchivo = null;
+        var cArchivoEstado = null;
         var cPreviewUrl = null;
         var cRec = { stream: null, recorder: null, chunks: [], active: false, startAt: 0, timer: null, mime: "" };
         var cTs = { ready: false, widgetId: null, pending: null, token: null, tokenAt: 0, lastError: "", fin: null, timer: null, scriptError: false };
@@ -3483,6 +3484,7 @@
         }
         function cLimpiarArchivo() {
             cArchivo = null;
+            cArchivoEstado = null;
             if (cPreviewUrl) { URL.revokeObjectURL(cPreviewUrl); cPreviewUrl = null; }
             if ($c("c-file")) $c("c-file").value = "";
             if ($c("c-file-cam")) $c("c-file-cam").value = "";
@@ -3510,6 +3512,10 @@
             }
             if (cPreviewUrl) URL.revokeObjectURL(cPreviewUrl);
             cArchivo = file;
+            cArchivoEstado = { file: file, promise: cLeerArchivoBlob(file).then(
+                function (b) { return { ok: true, blob: b }; },
+                function (e) { return { ok: false, error: e }; }
+            ) };
             cPreviewUrl = URL.createObjectURL(file);
             var drop = $c("c-drop");
             var img = $c("c-drop-preview");
@@ -3686,17 +3692,23 @@
             cSelArchivo(file);
         }
         function cLeerArchivoBlob(f) {
-            if (f.arrayBuffer) {
-                return f.arrayBuffer().then(function (buf) {
-                    return new Blob([buf], { type: f.type || "application/octet-stream" });
+            var tipo = f.type || "application/octet-stream";
+            function conFileReader() {
+                return new Promise(function (resolve, reject) {
+                    var fr = new FileReader();
+                    fr.onload = function () { resolve(new Blob([fr.result], { type: tipo })); };
+                    fr.onerror = function () { reject(fr.error || new Error("lectura fallida")); };
+                    fr.readAsArrayBuffer(f);
                 });
             }
-            return new Promise(function (resolve, reject) {
-                var fr = new FileReader();
-                fr.onload = function () { resolve(new Blob([fr.result], { type: f.type || "application/octet-stream" })); };
-                fr.onerror = function () { reject(fr.error || new Error("lectura fallida")); };
-                fr.readAsArrayBuffer(f);
-            });
+            if (f.arrayBuffer) {
+                return f.arrayBuffer().then(function (buf) {
+                    return new Blob([buf], { type: tipo });
+                }).catch(function () {
+                    return conFileReader();
+                });
+            }
+            return conFileReader();
         }
         function cSubirFoto() {
             var caption = ($c("c-up-caption") && $c("c-up-caption").value || "").trim();
@@ -3745,7 +3757,18 @@
                     return;
                 }
                 var _nombreArchivo = cArchivo.name || "foto";
-                cLeerArchivoBlob(cArchivo).then(function (blob) {
+                var _lectura = (cArchivoEstado && cArchivoEstado.file === cArchivo)
+                    ? cArchivoEstado.promise
+                    : cLeerArchivoBlob(cArchivo).then(function (b) { return { ok: true, blob: b }; }, function (e) { return { ok: false, error: e }; });
+                _lectura.then(function (lec) {
+                    if (!lec.ok) {
+                        if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
+                        var err = lec.error || {};
+                        _diag("read", "No se pudo leer el archivo", (err.name || "Error") + ": " + (err.message || "lectura fallida"));
+                        cMsg(m, "No se pudo leer la foto de la galería. Intenta de nuevo o tómala con la cámara.", "err");
+                        return;
+                    }
+                    var blob = lec.blob;
                     var fd = new FormData();
                     fd.append("foto", blob, _nombreArchivo);
                     fd.append("caption", caption);
@@ -3787,11 +3810,6 @@
                         _diag("network", "Error de red", det);
                         cMsg(m, "Error de red (" + (e && e.message ? e.message : "conexión interrumpida") + ")", "err");
                     });
-                }).catch(function (e) {
-                    if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
-                    var det2 = (e && (e.name + ": " + e.message)) || "lectura fallida";
-                    _diag("read", "No se pudo leer el archivo", det2);
-                    cMsg(m, "No se pudo leer el archivo del teléfono. Intenta con otra foto. (" + (e && e.message ? e.message : det2) + ")", "err");
                 });
             });
         }

@@ -33,7 +33,7 @@ import urllib.parse
 import urllib.request
 import uuid
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from db import get_connection, execute, fetchone, fetchall, dictify
 
@@ -448,6 +448,7 @@ def procesar_foto(file_storage):
     if img.format not in ("JPEG", "PNG", "WEBP", "BMP", "TIFF", "GIF"):
         raise ValueError("Formato de imagen no permitido.")
 
+    img = ImageOps.exif_transpose(img)  # respeta orientación vertical del teléfono
     img = img.convert("RGB")  # convierte y descarta metadatos heredados
 
     # Moderación de imagen (NudeNet local). Rechaza contenido sexual explícito.
