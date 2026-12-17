@@ -2947,20 +2947,10 @@
         function cGetToken() {
             // En dev (sin secret) no se necesita token.
             if (CCFG.dev_mode && !CCFG.turnstile_site_key) return Promise.resolve("");
-            // Reutiliza el token ya generado (válido 300 s; margen de 60 s).
-            if (cTs.token && (Date.now() - cTs.tokenAt) < 240000) return Promise.resolve(cTs.token);
-            // 1) Turnstile; si el navegador lo bloquea o falla, 2) reto propio.
-            if (CCFG.turnstile_site_key && !cTs.scriptError) {
-                return cObtenerTokenTs().then(function (token) {
-                    if (token) return token;
-                    return cObtenerTokenPow().then(function (pt) {
-                        if (pt) { cTs.lastError = ""; return pt; }
-                        return null;
-                    });
-                });
-            }
+            // Reto propio (proof-of-work): no depende de Cloudflare ni de terceros.
             return cObtenerTokenPow().then(function (pt) {
                 if (pt) { cTs.lastError = ""; return pt; }
+                if (!cTs.lastError) cTs.lastError = "reto no resuelto";
                 return null;
             });
         }
@@ -3444,7 +3434,6 @@
                         if (CCFG.vida_horas) {
                             cSetText($c("c-vida"), "Vive " + CCFG.vida_horas + " horas · luego desaparece");
                         }
-                        cCargarTurnstile();
                     }
                 })
                 .catch(function () {})
@@ -3729,7 +3718,14 @@
 
                 cConsumirToken();
                 fetch("/api/comunidad/fotos", { method: "POST", body: fd })
-                    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                    .then(function (r) {
+                        return r.text().then(function (t) {
+                            var d = null;
+                            try { d = JSON.parse(t); } catch (e) {}
+                            if (!d) d = { status: "error", message: "Respuesta inesperada del servidor (" + r.status + ")" };
+                            return { ok: r.ok, d: d };
+                        });
+                    })
                     .then(function (res) {
                         if (btn) { btn.disabled = false; cSetText(btn, "Publicar"); }
                         if (!res.ok || res.d.status !== "success") {
