@@ -1208,7 +1208,7 @@
             .c-nav {
                 display: flex;
                 position: absolute;
-                top: 50%;
+                top: 18vh;
                 transform: translateY(-50%);
                 width: 38px; height: 38px;
                 font-size: 1.35rem;
@@ -2984,9 +2984,9 @@
             if (!track) return;
             var prev = $c("c-prev");
             var next = $c("c-next");
-            var max = track.scrollWidth - track.clientWidth - 4;
-            if (prev) prev.disabled = track.scrollLeft <= 4;
-            if (next) next.disabled = track.scrollLeft >= max || track.scrollWidth <= track.clientWidth + 4;
+            var max = track.scrollWidth - track.clientWidth - 10;
+            if (prev) prev.disabled = track.scrollLeft <= 10;
+            if (next) next.disabled = track.scrollLeft >= max || track.scrollWidth <= track.clientWidth + 10;
         }
 
         function cScroll(dir) {
