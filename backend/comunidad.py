@@ -16,11 +16,13 @@ storage remoto se llaman por HTTPS, nunca por puertos alternativos.
 """
 import datetime
 import hashlib
+import hmac
 import io
 import json
 import logging
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import tempfile
@@ -632,6 +634,60 @@ def procesar_video(file_storage):
 
 
 # ---------------------------------------------------------------------------
+# Reto propio (proof-of-work) — respaldo cuando Turnstile no carga (adblock/Brave)
+# ---------------------------------------------------------------------------
+POW_DIFICULTAD = 3          # ceros hexadecimales iniciales en SHA-256
+POW_TTL_SEG = 300
+
+
+def _pow_firma(nonce, expires, dificultad):
+    msg = f"{nonce}:{expires}:{dificultad}".encode()
+    return hmac.new(_ip_salt.encode(), msg, hashlib.sha256).hexdigest()[:32]
+
+
+def crear_desafio_pow():
+    nonce = secrets.token_hex(8)
+    expires = int(time.time()) + POW_TTL_SEG
+    return {
+        "status": "success",
+        "nonce": nonce,
+        "expires": expires,
+        "difficulty": POW_DIFICULTAD,
+        "sig": _pow_firma(nonce, expires, POW_DIFICULTAD),
+    }
+
+
+def verificar_pow(token):
+    try:
+        pref, nonce, expires, dif, sig, counter = (token or "").split(".")
+        if pref != "pow":
+            return False, "pow invalido"
+        expires_i, dif_i, c = int(expires), int(dif), int(counter)
+    except Exception:
+        return False, "pow invalido"
+    if dif_i != POW_DIFICULTAD:
+        return False, "pow invalido"
+    ahora = int(time.time())
+    if expires_i < ahora or expires_i > ahora + POW_TTL_SEG + 15:
+        return False, "pow expirado"
+    if not hmac.compare_digest(_pow_firma(nonce, expires_i, dif_i), sig):
+        return False, "pow firma invalida"
+    if c < 0 or c > 5_000_000:
+        return False, "pow invalido"
+    h = hashlib.sha256(f"{nonce}:{c}".encode()).hexdigest()
+    if not h.startswith("0" * dif_i):
+        return False, "pow sin resolver"
+    return True, "pow"
+
+
+def verificar_seguridad(token):
+    token = (token or "").strip()
+    if token.startswith("pow."):
+        return verificar_pow(token)
+    return verificar_turnstile(token)
+
+
+# ---------------------------------------------------------------------------
 # Cloudflare Turnstile (verificación server-side)
 # ---------------------------------------------------------------------------
 def verificar_turnstile(token):
@@ -900,6 +956,10 @@ def register(app):
             "vida_horas": VIDA_HORAS,
         })
 
+    @app.route("/api/comunidad/challenge")
+    def com_challenge():
+        return jsonify(crear_desafio_pow())
+
     # ---- Feed paginado (solo vivos: últimos 96 h, no ocultos) ----
     @app.route("/api/comunidad/fotos")
     def com_fotos():
@@ -971,7 +1031,7 @@ def register(app):
         ip = _ip()
         if not rate_check(ip, "comentario"):
             return _err("rate_limit", 429)
-        ok, motivo = verificar_turnstile(data.get("turnstile_token"))
+        ok, motivo = verificar_seguridad(data.get("turnstile_token"))
         if not ok:
             return _err(f"captcha: {motivo}", 403)
 
@@ -1011,7 +1071,7 @@ def register(app):
         ip = _ip()
         if not rate_check(ip, "foto"):
             return _err("Límite diario de publicaciones alcanzado (3 por día)", 429)
-        ok, motivo = verificar_turnstile(request.form.get("turnstile_token"))
+        ok, motivo = verificar_seguridad(request.form.get("turnstile_token"))
         if not ok:
             return _err(f"captcha: {motivo}", 403)
 
