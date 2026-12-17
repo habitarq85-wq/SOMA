@@ -1116,6 +1116,33 @@
             padding: 12px; border-radius: 3px; cursor: pointer; width: 100%;
         }
         .c-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+        .c-lightbox {
+            position: fixed; inset: 0; z-index: 100001;
+            background: rgba(0,0,0,0.92);
+            display: none; align-items: center; justify-content: center;
+            padding: max(24px, 6vh) max(16px, 5vw);
+        }
+        .c-lightbox.open { display: flex; }
+        .c-lightbox-img {
+            max-width: 100%; max-height: 100%;
+            width: auto; height: auto;
+            object-fit: contain; display: block;
+            border-radius: 4px;
+            box-shadow: 0 18px 60px rgba(0,0,0,0.6);
+            background: #000;
+            user-select: none; -webkit-user-drag: none;
+        }
+        .c-lightbox-close {
+            position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, 3vw);
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.35);
+            background: rgba(10,10,10,0.72); color: #fff;
+            font-size: 1.5rem; line-height: 1; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2;
+        }
+        .c-lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
+
         .c-ts-overlay {
             position: fixed; inset: 0; z-index: 100000;
             background: rgba(0,0,0,0.82);
@@ -1751,6 +1778,12 @@
             <li>El incumplimiento puede derivar en la eliminación del contenido y el bloqueo de nuevas publicaciones.</li>
         </ul>
     </div>
+</div>
+
+<!-- LIGHTBOX COMUNIDAD -->
+<div class="c-lightbox" id="c-lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada">
+    <button type="button" class="c-lightbox-close" id="c-lightbox-close" aria-label="Cerrar foto">×</button>
+    <img class="c-lightbox-img" id="c-lightbox-img" src="" alt="">
 </div>
 
 <!-- MODAL VERIFICACIÓN TURNSTILE — COMUNIDAD -->
@@ -2997,6 +3030,24 @@
             track.scrollBy({ left: dir * paso, behavior: "smooth" });
         }
 
+        function cAbrirLightbox(src, alt) {
+            var lb = $c("c-lightbox");
+            var im = $c("c-lightbox-img");
+            if (!lb || !im || !src) return;
+            im.src = src;
+            im.alt = alt || "";
+            lb.classList.add("open");
+            document.body.style.overflow = "hidden";
+        }
+        function cCerrarLightbox() {
+            var lb = $c("c-lightbox");
+            var im = $c("c-lightbox-img");
+            if (!lb) return;
+            lb.classList.remove("open");
+            if (im) im.src = "";
+            document.body.style.overflow = "";
+        }
+
         function cCrearPaquete(f) {
             var pkg = document.createElement("article");
             pkg.className = "c-pkg";
@@ -3023,6 +3074,19 @@
                 img.loading = "lazy";
                 img.alt = f.caption || "";
                 img.src = f.thumb || f.foto;
+                img.style.cursor = "zoom-in";
+                img.tabIndex = 0;
+                img.setAttribute("role", "button");
+                img.setAttribute("aria-label", "Ampliar foto");
+                function abrirComunidad() {
+                    var tr = $c("c-track");
+                    if (tr && tr._cSuppressClick) return;
+                    cAbrirLightbox(f.foto || f.thumb, f.caption || "");
+                }
+                img.addEventListener("click", abrirComunidad);
+                img.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirComunidad(); }
+                });
                 media.appendChild(img);
             }
 
@@ -3297,6 +3361,7 @@
                 var dx = e.clientX - drag.startX;
                 if (!drag.moved && Math.abs(dx) > 6) {
                     drag.moved = true;
+                    track._cSuppressClick = true;
                     track.classList.add("c-dragging");
                     try { track.setPointerCapture(drag.pid); } catch (_) {}
                 }
@@ -3309,7 +3374,10 @@
                 if (!drag.down) return;
                 drag.down = false;
                 track.classList.remove("c-dragging");
-                if (drag.moved) { try { track.releasePointerCapture(drag.pid); } catch (_) {} }
+                if (drag.moved) {
+                    try { track.releasePointerCapture(drag.pid); } catch (_) {}
+                    setTimeout(function () { track._cSuppressClick = false; }, 120);
+                }
                 drag.moved = false;
             }
             track.addEventListener("pointerup", cFinDrag);
@@ -3371,6 +3439,13 @@
             if ($c("c-empty-btn")) $c("c-empty-btn").addEventListener("click", cAbrirUpload);
             if ($c("c-up-close")) $c("c-up-close").addEventListener("click", cCerrarUpload);
             if ($c("c-up-send")) $c("c-up-send").addEventListener("click", cSubirFoto);
+
+            var lb = $c("c-lightbox");
+            if (lb) lb.addEventListener("click", function (e) { if (e.target === lb) cCerrarLightbox(); });
+            if ($c("c-lightbox-close")) $c("c-lightbox-close").addEventListener("click", cCerrarLightbox);
+            document.addEventListener("keydown", function (e) {
+                if (e.key === "Escape" && lb && lb.classList.contains("open")) cCerrarLightbox();
+            });
 
             var legal = $c("c-legal");
             document.querySelectorAll(".c-legal-link").forEach(function (a) {
