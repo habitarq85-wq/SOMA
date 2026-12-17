@@ -6,3 +6,4 @@ gunicorn>=21.2
 sendgrid>=6.0
 psycopg2-binary>=2.9
 Pillow>=10.0
+imageio-ffmpeg>=0.4.9

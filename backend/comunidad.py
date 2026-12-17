@@ -21,6 +21,8 @@ import json
 import logging
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -49,7 +51,11 @@ SB_KEY = (os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
           or os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip())
 SB_BUCKET = os.environ.get("SUPABASE_STORAGE_BUCKET", "").strip() or "comunidad"
 
-MAX_BYTES = 8 * 1024 * 1024       # 8 MB máx. del archivo subido
+MAX_BYTES = 8 * 1024 * 1024       # 8 MB máx. de foto
+MAX_BYTES_VIDEO = 15 * 1024 * 1024  # 15 MB máx. de clip de video
+VIDEO_MAX_SEG = 10                # tope duro del cliente
+VIDEO_TOLERANCIA_SEG = 1.5        # margen por el temporizador del navegador
+VIDEO_MAX_LADO = 1920             # lado máx. del video (1080p)
 MAX_PIXELES = 40_000_000          # tope anti "decompression bomb" (~40 MP)
 Image.MAX_IMAGE_PIXELS = MAX_PIXELES
 MAX_ANCHO = 1600                  # ancho máx. de la foto final
@@ -237,10 +243,15 @@ def _ruta(nombre):
     return os.path.join(STORAGE_DIR, nombre)
 
 
-def guardar_bytes(nombre, data):
+def _mime_por_nombre(nombre):
+    ext = os.path.splitext(nombre or "")[1].lower()
+    return {".mp4": "video/mp4", ".webm": "video/webm"}.get(ext, "image/webp")
+
+
+def guardar_bytes(nombre, data, content_type="image/webp"):
     if storage_remoto():
         status, body = _sb_call("POST", nombre, data=data,
-                                content_type="image/webp", upsert=True)
+                                content_type=content_type, upsert=True, timeout=60)
         if status not in (200, 201):
             raise RuntimeError(
                 f"Supabase Storage upload falló ({status}): {body[:200]!r}")
@@ -338,7 +349,7 @@ def migrar_local_a_remoto():
         with open(p, "rb") as fh:
             data = fh.read()
         status, _ = _sb_call("POST", f, data=data,
-                             content_type="image/webp", upsert=True)
+                             content_type=_mime_por_nombre(f), upsert=True)
         if status in (200, 201):
             subidos += 1
     return subidos
@@ -457,6 +468,167 @@ def procesar_foto(file_storage):
     guardar_bytes(nombre_thumb, buf2.getvalue())
 
     return nombre_foto, nombre_thumb
+
+
+# ---------------------------------------------------------------------------
+# Pipeline de video — clips cortos grabados en la web (máx. 10 s, sin audio)
+# ---------------------------------------------------------------------------
+_ffmpeg_cache = {"exe": None, "buscado": False}
+
+
+def _ffmpeg_exe():
+    if _ffmpeg_cache["buscado"]:
+        return _ffmpeg_cache["exe"]
+    exe = shutil.which("ffmpeg")
+    if not exe:
+        try:
+            import imageio_ffmpeg
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception as e:
+            print(f"[COMUNIDAD] ffmpeg no disponible: {e}")
+            exe = None
+    _ffmpeg_cache["exe"] = exe
+    _ffmpeg_cache["buscado"] = True
+    return exe
+
+
+def _video_contenedor(raw):
+    if len(raw) >= 12 and raw[4:8] == b"ftyp":
+        return "mp4"
+    if raw[:4] == b"\x1a\x45\xdf\xa3":
+        return "webm"
+    return None
+
+
+def _video_info(exe, path):
+    """(duracion_s, tiene_video, ancho, alto) leyendo la salida de ffmpeg -i."""
+    r = subprocess.run([exe, "-hide_banner", "-i", path],
+                       capture_output=True, text=True, timeout=20)
+    err = r.stderr or ""
+    md = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", err)
+    dur = None
+    if md:
+        dur = int(md.group(1)) * 3600 + int(md.group(2)) * 60 + float(md.group(3))
+    tiene_video = "Video:" in err
+    mm = re.search(r"Video:[^\n]*?[,\s](\d{2,5})x(\d{2,5})(?:[,\s]|$)", err)
+    w, h = (int(mm.group(1)), int(mm.group(2))) if mm else (0, 0)
+    return dur, tiene_video, w, h
+
+
+def _ff_frame(exe, src, out, t):
+    try:
+        subprocess.run(
+            [exe, "-y", "-hide_banner", "-loglevel", "error",
+             "-ss", f"{max(0.0, t):.2f}", "-i", src, "-frames:v", "1",
+             "-q:v", "3", out],
+            capture_output=True, timeout=30)
+    except Exception:
+        pass
+    return os.path.exists(out) and os.path.getsize(out) > 0
+
+
+def procesar_video(file_storage):
+    """Valida, quita audio (sin recomprimir) y genera poster.
+
+    Devuelve (nombre_video, nombre_poster, duracion_s). Lanza ValueError amable.
+    """
+    raw = file_storage.read()
+    if not raw:
+        raise ValueError("Archivo vacío.")
+    if len(raw) > MAX_BYTES_VIDEO:
+        raise ValueError("El video supera los 15 MB.")
+    cont = _video_contenedor(raw)
+    if not cont:
+        raise ValueError("Formato de video no permitido. Usa MP4 o WebM.")
+
+    exe = _ffmpeg_exe()
+    if not exe:
+        raise RuntimeError("ffmpeg no disponible en el servidor")
+
+    tmpdir = tempfile.mkdtemp(prefix="soma_vid_")
+    try:
+        src = os.path.join(tmpdir, "in." + cont)
+        with open(src, "wb") as f:
+            f.write(raw)
+
+        try:
+            dur, tiene_video, w, h = _video_info(exe, src)
+        except Exception:
+            raise ValueError("El archivo no es un video válido.")
+        if not tiene_video or not dur or dur <= 0:
+            raise ValueError("El archivo no es un video válido.")
+        if dur > VIDEO_MAX_SEG + VIDEO_TOLERANCIA_SEG:
+            raise ValueError(f"El video dura más de {VIDEO_MAX_SEG} segundos.")
+        if dur < 0.3:
+            raise ValueError("El video es demasiado corto.")
+        if max(w, h) > VIDEO_MAX_LADO:
+            raise ValueError("Resolución máxima: 1080p. Graba desde la cámara de la web.")
+
+        # Reempaquetar: sin audio y con índice al inicio (streaming progresivo).
+        out = os.path.join(tmpdir, "out." + cont)
+        cmd = [exe, "-y", "-hide_banner", "-loglevel", "error", "-i", src,
+               "-c:v", "copy", "-an"]
+        if cont == "mp4":
+            cmd += ["-movflags", "+faststart"]
+        cmd.append(out)
+        try:
+            rr = subprocess.run(cmd, capture_output=True, text=True, timeout=45)
+        except subprocess.TimeoutExpired:
+            raise ValueError("No se pudo procesar el video (tiempo agotado).")
+        if rr.returncode != 0 or not os.path.exists(out):
+            log.warning("ffmpeg remux falló: %s", (rr.stderr or "")[-300:])
+            raise ValueError("No se pudo procesar el video.")
+        with open(out, "rb") as f:
+            video_bytes = f.read()
+        if len(video_bytes) > MAX_BYTES_VIDEO:
+            raise ValueError("El video supera los 15 MB.")
+
+        # Poster (primer fotograma útil)
+        poster_jpg = os.path.join(tmpdir, "poster.jpg")
+        t_poster = min(0.2, dur * 0.1)
+        if not _ff_frame(exe, out, poster_jpg, t_poster):
+            if not _ff_frame(exe, out, poster_jpg, 0):
+                raise ValueError("No se pudo procesar el video.")
+        try:
+            img = Image.open(poster_jpg)
+            img.load()
+            img = img.convert("RGB")
+        except Exception:
+            raise ValueError("No se pudo procesar el video.")
+
+        # Moderación NSFW por fotogramas (falla abierto si el detector no está)
+        for frac in (0.15, 0.5, 0.85):
+            fj = os.path.join(tmpdir, f"f_{int(frac * 100)}.jpg")
+            if _ff_frame(exe, out, fj, dur * frac):
+                try:
+                    fi = Image.open(fj)
+                    fi.load()
+                    _nsfw_check(fi.convert("RGB"))
+                    fi.close()
+                except ValueError:
+                    raise
+                except Exception:
+                    pass
+
+        poster = img.copy()
+        poster.thumbnail((800, 800), Image.LANCZOS)
+        nombre_thumb = uuid.uuid4().hex + ".webp"
+        buf = io.BytesIO()
+        poster.save(buf, "WEBP", quality=72, method=6)
+        guardar_bytes(nombre_thumb, buf.getvalue(), content_type="image/webp")
+
+        ext = "mp4" if cont == "mp4" else "webm"
+        mime = "video/mp4" if cont == "mp4" else "video/webm"
+        nombre_video = uuid.uuid4().hex + "." + ext
+        try:
+            guardar_bytes(nombre_video, video_bytes, content_type=mime)
+        except Exception:
+            borrar_archivo(nombre_thumb)
+            raise
+
+        return nombre_video, nombre_thumb, round(float(dur), 2)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 # ---------------------------------------------------------------------------
@@ -611,7 +783,7 @@ main{padding:22px;max-width:1100px;margin:0 auto}
 h2{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(244,241,238,.5);margin:26px 0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
 .card{border:1px solid rgba(255,255,255,.12);border-radius:8px;overflow:hidden;background:#111;display:flex;flex-direction:column}
-.card img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
+.card img,.card video{width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
 .card .b{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .meta{font-family:'JetBrains Mono',monospace;font-size:.54rem;letter-spacing:.06em;color:rgba(244,241,238,.55);text-transform:uppercase}
 .cap{font-size:.85rem;line-height:1.4;margin:0}
@@ -653,9 +825,10 @@ function renderFotos(lista){
   if(!lista.length){wrap.appendChild(el('div','empty','Sin fotos.'));return;}
   lista.forEach(function(f){
     var c=el('div','card');
-    if(f.thumb_url){var im=document.createElement('img');im.src=f.thumb_url;im.loading='lazy';im.alt='';c.appendChild(im);}
+    if(f.tipo==='video'&&f.video_url){var vd=document.createElement('video');vd.src=f.video_url;vd.poster=f.thumb_url||'';vd.controls=true;vd.muted=true;vd.playsInline=true;vd.preload='metadata';c.appendChild(vd);}
+    else if(f.thumb_url){var im=document.createElement('img');im.src=f.thumb_url;im.loading='lazy';im.alt='';c.appendChild(im);}
     var b=el('div','b');
-    b.appendChild(el('div','meta','#'+f.id+' · '+f.alias+' · '+fecha(f.created_at)));
+    b.appendChild(el('div','meta','#'+f.id+' · '+f.alias+' · '+fecha(f.created_at)+(f.tipo==='video'?' · VIDEO':'')));
     b.appendChild(el('p','cap',f.caption||''));
     var row=el('div','row');
     if(f.fijado)row.appendChild(el('span','tag pin','Fijada'));
@@ -737,13 +910,13 @@ def register(app):
             try:
                 if cursor:
                     rows = fetchall(conn,
-                        "SELECT id, alias, caption, filename, thumb, created_at, fijado "
+                        "SELECT id, alias, caption, filename, thumb, created_at, fijado, tipo, duracion "
                         "FROM comunidad_fotos WHERE oculto=0 AND (fijado IS NULL OR fijado=0) "
                         "AND created_at >= ? AND id < ? "
                         "ORDER BY id DESC LIMIT ?", (cutoff_iso(), cursor, limit))
                 else:
                     rows = fetchall(conn,
-                        "SELECT id, alias, caption, filename, thumb, created_at, fijado "
+                        "SELECT id, alias, caption, filename, thumb, created_at, fijado, tipo, duracion "
                         "FROM comunidad_fotos WHERE oculto=0 AND (fijado=1 OR created_at >= ?) "
                         "ORDER BY fijado DESC, id DESC LIMIT ?", (cutoff_iso(), limit))
                 out = []
@@ -762,6 +935,8 @@ def register(app):
                         "n_comentarios": n["n"] if n else 0,
                         "oficial": alias_reservado(r["alias"]),
                         "fijado": bool(r["fijado"]),
+                        "tipo": r.get("tipo") or "foto",
+                        "duracion": r.get("duracion"),
                     })
                 next_cursor = out[-1]["id"] if len(out) == limit else None
                 return jsonify({"status": "success", "fotos": out, "next_cursor": next_cursor})
@@ -835,7 +1010,7 @@ def register(app):
             return _err("Debes aceptar el aviso de privacidad y los términos de subida")
         ip = _ip()
         if not rate_check(ip, "foto"):
-            return _err("Límite diario de fotos alcanzado (3 por día)", 429)
+            return _err("Límite diario de publicaciones alcanzado (3 por día)", 429)
         ok, motivo = verificar_turnstile(request.form.get("turnstile_token"))
         if not ok:
             return _err(f"captcha: {motivo}", 403)
@@ -851,20 +1026,35 @@ def register(app):
 
         file = request.files.get("foto")
         if not file or not file.filename:
-            return _err("Falta la imagen")
+            return _err("Falta la imagen o el video")
         try:
-            nombre_foto, nombre_thumb = procesar_foto(file)
+            cabeza = file.stream.read(12)
+            file.stream.seek(0)
+        except Exception:
+            cabeza = b""
+        es_video = (_video_contenedor(cabeza) is not None
+                    or (file.mimetype or "").lower().startswith("video/"))
+        tipo = "video"
+        duracion = None
+        try:
+            if es_video:
+                nombre_foto, nombre_thumb, duracion = procesar_video(file)
+            else:
+                tipo = "foto"
+                nombre_foto, nombre_thumb = procesar_foto(file)
         except ValueError as e:
             return _err(str(e))
         except Exception:
-            return _err("No se pudo procesar la imagen", 500)
+            log.exception("com_subir: error al procesar archivo")
+            return _err("No se pudo procesar el video" if es_video else "No se pudo procesar la imagen", 500)
 
         conn = get_connection()
         try:
             execute(conn,
-                "INSERT INTO comunidad_fotos (filename, thumb, caption, alias, ip_hash, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (nombre_foto, nombre_thumb, caption, alias, hash_ip(ip), ahora_iso()))
+                "INSERT INTO comunidad_fotos "
+                "(filename, thumb, caption, alias, ip_hash, created_at, tipo, duracion) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (nombre_foto, nombre_thumb, caption, alias, hash_ip(ip), ahora_iso(), tipo, duracion))
             conn.commit()
             rate_commit(ip, "foto")
         except Exception:
@@ -877,6 +1067,8 @@ def register(app):
 
         return jsonify({
             "status": "success",
+            "tipo": tipo,
+            "duracion": duracion,
             "thumb": f"/recursos_graficos/comunidad/{nombre_thumb}",
             "foto": f"/recursos_graficos/comunidad/{nombre_foto}",
         })
@@ -943,7 +1135,7 @@ def register(app):
         conn = get_connection()
         try:
             fotos = [dictify(r) for r in fetchall(conn,
-                "SELECT id, alias, caption, created_at, fijado, oculto, reports, thumb "
+                "SELECT id, alias, caption, created_at, fijado, oculto, reports, thumb, filename, tipo, duracion "
                 "FROM comunidad_fotos ORDER BY id DESC")]
             comentarios = [dictify(r) for r in fetchall(conn,
                 "SELECT id, foto_id, alias, texto, created_at, oculto, reports "
@@ -952,6 +1144,8 @@ def register(app):
             conn.close()
         for f in fotos:
             f["thumb_url"] = f"/recursos_graficos/comunidad/{f['thumb']}"
+            f["video_url"] = f"/recursos_graficos/comunidad/{f['filename']}" if f.get("tipo") == "video" else None
+            f["tipo"] = f.get("tipo") or "foto"
             f["fijado"] = bool(f.get("fijado"))
             f["oculto"] = bool(f.get("oculto"))
         for c in comentarios:

@@ -1040,18 +1040,74 @@
         }
         .c-drop {
             border: 1px dashed rgba(255,255,255,0.15); border-radius: 4px;
-            padding: 22px 12px; text-align: center; cursor: pointer;
+            padding: 12px; text-align: center; cursor: default;
             font-family: 'JetBrains Mono', monospace; font-size: 0.62rem;
             letter-spacing: 0.1em; text-transform: uppercase;
             color: rgba(244,241,238,0.4); transition: border-color 0.2s, color 0.2s;
         }
-        .c-drop:hover, .c-drop.drag { border-color: var(--accent); color: var(--accent); }
+        .c-drop.drag { border-color: var(--accent); color: var(--accent); background: rgba(212,94,44,0.08); }
         .c-drop img {
-            max-width: 100%; max-height: 140px; margin-top: 10px;
-            border-radius: 3px; display: none;
+            max-width: 100%; max-height: 140px; border-radius: 3px;
+            display: none; cursor: pointer;
         }
         .c-drop.has-file img { display: block; }
-        .c-drop.has-file .c-drop-label { display: none; }
+        .c-drop.has-file .c-pick { display: none; }
+        .c-pick { display: flex; flex-direction: column; gap: 8px; }
+        .c-pick-btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%; padding: 11px 12px; border-radius: 3px;
+            border: 1px solid rgba(255,255,255,0.22); background: transparent;
+            color: #f4f1ee; font-family: 'JetBrains Mono', monospace;
+            font-size: 0.6rem; letter-spacing: 0.12em; text-transform: uppercase;
+            cursor: pointer; transition: border-color 0.2s, background 0.2s, color 0.2s;
+        }
+        .c-pick-btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+        .c-pick-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .c-pick-cam { background: var(--accent); border-color: var(--accent); color: #0a0a0a; }
+        .c-pick-cam:hover { background: #e86a35; border-color: #e86a35; color: #0a0a0a; }
+        .c-pick-hint { font-size: 0.5rem; letter-spacing: 0.08em; color: rgba(244,241,238,0.35); }
+        .c-pick-video { border-color: rgba(212,94,44,0.55); }
+        .c-drop-video {
+            width: 100%; max-height: 200px; border-radius: 3px;
+            display: none; background: #000;
+        }
+        .c-drop.has-video .c-pick { display: none; }
+        .c-drop.has-video .c-drop-video { display: block; }
+        .c-video-change {
+            display: none; margin: 8px auto 0; background: none;
+            border: 1px solid rgba(255,255,255,0.2); color: rgba(244,241,238,0.7);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.55rem;
+            letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 12px;
+            border-radius: 3px; cursor: pointer;
+        }
+        .c-video-change:hover { color: var(--accent); border-color: var(--accent); }
+        .c-drop.has-video .c-video-change { display: inline-block; }
+        .c-rec { display: flex; flex-direction: column; gap: 10px; }
+        .c-rec[hidden] { display: none; }
+        .c-rec-stage {
+            position: relative; background: #000; border-radius: 4px;
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+        }
+        .c-rec-stage video {
+            display: block; width: 100%; max-height: 240px;
+            object-fit: contain; background: #000;
+        }
+        .c-rec-hud {
+            position: absolute; left: 10px; top: 10px;
+            display: flex; align-items: center; gap: 6px;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.58rem;
+            letter-spacing: 0.1em; color: #fff;
+            background: rgba(0,0,0,0.55); padding: 4px 8px; border-radius: 99px;
+        }
+        .c-rec-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: rgba(255,255,255,0.4);
+        }
+        .c-rec-dot.on { background: #ff4b3a; animation: cRecBlink 1s infinite; }
+        @keyframes cRecBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+        .c-rec-actions { display: flex; gap: 8px; }
+        .c-rec-actions .c-pick-btn { flex: 1 1 0; }
+        .c-pkg-video { object-fit: contain; background: #000; }
         .c-hp { position: absolute; left: -9999px; opacity: 0; height: 0; width: 0; }
         .c-submit {
             font-family: 'JetBrains Mono', monospace; font-size: 0.68rem;
@@ -1557,21 +1613,52 @@
     </section>
 </div>
 
-<!-- MODAL SUBIR FOTO — COMUNIDAD -->
-<div class="c-overlay" id="c-upload" role="dialog" aria-modal="true" aria-label="Subir foto">
+<!-- MODAL SUBIR FOTO O VIDEO — COMUNIDAD -->
+<div class="c-overlay" id="c-upload" role="dialog" aria-modal="true" aria-label="Subir foto o video">
     <div class="c-upload-panel">
         <div class="c-upload-title">
-            <span>Subir foto</span>
+            <span>Subir foto o video</span>
             <button type="button" class="c-upload-close" id="c-up-close" aria-label="Cerrar">✕</button>
         </div>
         <form class="c-upload-form" id="c-upload-form" onsubmit="return false;">
             <div class="c-drop" id="c-drop">
-                <div class="c-drop-label">Toca para elegir una foto<br><span style="font-size:0.52rem">JPG · PNG · WEBP · máx. 8 MB</span></div>
-                <img id="c-drop-preview" alt="">
+                <div class="c-pick" id="c-pick">
+                    <button type="button" class="c-pick-btn c-pick-cam" id="c-take-photo">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        <span>Tomar foto</span>
+                    </button>
+                    <button type="button" class="c-pick-btn" id="c-pick-gallery">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                        <span>Elegir de galería</span>
+                    </button>
+                    <button type="button" class="c-pick-btn c-pick-video" id="c-record-video">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M22 8l-6 4 6 4z"/></svg>
+                        <span>Grabar video · 10 s</span>
+                    </button>
+                    <span class="c-pick-hint">Foto: JPG · PNG · WEBP · máx. 8 MB · Video: 10 s máx.</span>
+                </div>
+                <img id="c-drop-preview" alt="Vista previa de la foto">
+                <video id="c-drop-video" class="c-drop-video" controls playsinline preload="metadata"></video>
+                <button type="button" class="c-video-change" id="c-video-change">Grabar otro video</button>
                 <input type="file" id="c-file" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff" hidden>
+                <input type="file" id="c-file-cam" accept="image/*" capture="environment" hidden>
+            </div>
+            <div class="c-rec" id="c-rec" hidden>
+                <div class="c-rec-stage">
+                    <video id="c-rec-video" playsinline muted autoplay></video>
+                    <div class="c-rec-hud">
+                        <span class="c-rec-dot" id="c-rec-dot"></span>
+                        <span id="c-rec-time">00:00 / 00:10</span>
+                    </div>
+                </div>
+                <div class="c-rec-actions">
+                    <button type="button" class="c-pick-btn c-pick-cam" id="c-rec-btn" disabled>Abriendo cámara…</button>
+                    <button type="button" class="c-pick-btn" id="c-rec-cancel">Cancelar</button>
+                </div>
+                <div class="c-msg" id="c-rec-msg"></div>
             </div>
             <div class="c-field">
-                <label for="c-up-caption">Pie de foto</label>
+                <label for="c-up-caption">Pie de foto o video</label>
                 <textarea id="c-up-caption" maxlength="200" rows="2" placeholder="Comparte la arquitectura que te gusta y haz un comentario…"></textarea>
             </div>
             <div class="c-field">
@@ -1581,7 +1668,7 @@
             <input class="c-hp" type="text" name="_h" id="c-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
             <label class="c-consent">
                 <input type="checkbox" id="c-up-consent">
-                <span>Acepto el <a href="#" class="c-legal-link">aviso de privacidad</a> y los <a href="#" class="c-legal-link">términos de subida</a>. Confirmo que tengo permiso para publicar la imagen.</span>
+                <span>Acepto el <a href="#" class="c-legal-link">aviso de privacidad</a> y los <a href="#" class="c-legal-link">términos de subida</a>. Confirmo que tengo permiso para publicar la imagen o el video.</span>
             </label>
             <div class="c-msg" id="c-up-msg"></div>
             <button type="button" class="c-submit" id="c-up-send">Publicar</button>
@@ -1597,16 +1684,17 @@
             <button type="button" class="c-upload-close" id="c-legal-close" aria-label="Cerrar">✕</button>
         </div>
         <h3>Aviso de privacidad</h3>
-        <p>Responsable: SOMA Taller Virtual de Arquitectura, con domicilio en Mérida, Yucatán, México. Al publicar en la Red efímera de arquitectura recopilamos tu nickname, el pie de foto, los comentarios y un identificador técnico de tu dispositivo/IP guardado de forma seudonimizada mediante hash.</p>
-        <p>Finalidades: mostrar tu publicación en la comunidad, moderar contenido y prevenir abuso. No vendemos ni transferimos tus datos a terceros con fines publicitarios. Las publicaciones y sus archivos se eliminan automáticamente a las 96 horas (salvo la publicación destacada).</p>
-        <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación u oposición escribiendo a info@soma-arquitectura.com. Al enviar una imagen declaras que es tuya o que cuentas con autorización.</p>
+        <p>Responsable: SOMA Taller Virtual de Arquitectura, con domicilio en Mérida, Yucatán, México. Al publicar en la Red efímera de arquitectura recopilamos tu nickname, el pie de foto o video, los comentarios, las imágenes o videos que subas y un identificador técnico de tu dispositivo/IP guardado de forma seudonimizada mediante hash.</p>
+        <p>Finalidades: mostrar tu publicación en la comunidad, moderar contenido y prevenir abuso. Para grabar video solicitamos acceso a la cámara de tu dispositivo; la vista previa en vivo no se guarda ni se envía: solo se sube el clip que tú decides publicar, con duración máxima de 10 segundos y sin audio. El alojamiento y procesamiento se apoyan en proveedores de infraestructura (Render y Supabase) únicamente para operar el servicio. No vendemos ni transferimos tus datos a terceros con fines publicitarios. Las publicaciones y sus archivos (foto o video y su miniatura) se eliminan automáticamente a las 96 horas (salvo la publicación destacada).</p>
+        <p>Puedes ejercer tus derechos de acceso, rectificación, cancelación u oposición escribiendo a info@soma-arquitectura.com. Al enviar una imagen o video declaras que es tuyo o que cuentas con autorización de su autor y de las personas que aparezcan en él.</p>
         <h3>Términos de subida</h3>
         <ul>
-            <li>Eres autor de la imagen o tienes permiso de las personas retratadas y del autor.</li>
+            <li>Eres autor de la imagen o video o tienes permiso del autor y de las personas retratadas o grabadas (incluidos padres o tutores si son menores de edad). No grabes a personas en espacios privados sin su consentimiento.</li>
+            <li>Los videos deben durar como máximo 10 segundos y se publican sin audio.</li>
             <li>No publicarás contenido ilegal, violento, discriminatorio, sexual explícito ni que vulnere derechos de terceros.</li>
             <li>SOMA puede ocultar o eliminar contenido que incumpla estas reglas o que acumule reportes.</li>
             <li>La publicación es pública y temporal (96 horas, salvo la destacada).</li>
-            <li>El contenido puede ser revisado por sistemas automáticos de moderación.</li>
+            <li>El contenido puede ser revisado por sistemas automáticos de moderación (en video, mediante fotogramas muestreados) y por revisión manual del taller.</li>
             <li>El incumplimiento puede derivar en la eliminación del contenido y el bloqueo de nuevas publicaciones.</li>
         </ul>
     </div>
@@ -2612,6 +2700,8 @@
         var cFocoHecho = false;
         var cFocoPaginas = 0;
         var cArchivo = null;
+        var cPreviewUrl = null;
+        var cRec = { stream: null, recorder: null, chunks: [], active: false, startAt: 0, timer: null, mime: "" };
         var cTs = { ready: false, widgetId: null, resolve: null, pending: null, token: null, tokenAt: 0 };
         var $c = function (id) { return document.getElementById(id); };
 
@@ -2780,12 +2870,24 @@
             var media = document.createElement("div");
             media.className = "c-pkg-media";
 
-            var img = document.createElement("img");
-            img.className = "c-pkg-img";
-            img.loading = "lazy";
-            img.alt = f.caption || "";
-            img.src = f.thumb || f.foto;
-            media.appendChild(img);
+            if (f.tipo === "video") {
+                var vid = document.createElement("video");
+                vid.className = "c-pkg-img c-pkg-video";
+                vid.controls = true;
+                vid.playsInline = true;
+                vid.preload = "metadata";
+                vid.muted = true;
+                vid.poster = f.thumb || "";
+                vid.src = f.foto || "";
+                media.appendChild(vid);
+            } else {
+                var img = document.createElement("img");
+                img.className = "c-pkg-img";
+                img.loading = "lazy";
+                img.alt = f.caption || "";
+                img.src = f.thumb || f.foto;
+                media.appendChild(img);
+            }
 
             var info = document.createElement("div");
             info.className = "c-pkg-info";
@@ -3145,11 +3247,43 @@
 
             var drop = $c("c-drop");
             var file = $c("c-file");
+            var fileCam = $c("c-file-cam");
             if (drop && file) {
-                drop.addEventListener("click", function () { file.click(); });
-                file.addEventListener("change", function (e) {
-                    cSelArchivo(e.target.files && e.target.files[0]);
+                if ($c("c-take-photo") && fileCam) {
+                    $c("c-take-photo").addEventListener("click", function () { fileCam.click(); });
+                }
+                if ($c("c-pick-gallery")) {
+                    $c("c-pick-gallery").addEventListener("click", function () { file.click(); });
+                }
+                if ($c("c-record-video")) {
+                    $c("c-record-video").addEventListener("click", cGrabarVideo);
+                }
+                if ($c("c-video-change")) {
+                    $c("c-video-change").addEventListener("click", cGrabarVideo);
+                }
+                if ($c("c-rec-btn")) {
+                    $c("c-rec-btn").addEventListener("click", cAlternarGrabacion);
+                }
+                if ($c("c-rec-cancel")) {
+                    $c("c-rec-cancel").addEventListener("click", function () {
+                        cCancelarGrabacion();
+                        cMsg($c("c-up-msg"), "");
+                    });
+                }
+                document.addEventListener("visibilitychange", function () {
+                    if (document.hidden && cRec.active) cDetenerGrabacion();
                 });
+                [file, fileCam].forEach(function (inp) {
+                    if (!inp) return;
+                    inp.addEventListener("change", function (e) {
+                        cSelArchivo(e.target.files && e.target.files[0]);
+                    });
+                });
+                if ($c("c-drop-preview")) {
+                    $c("c-drop-preview").addEventListener("click", function () {
+                        if (drop.classList.contains("has-file")) cLimpiarArchivo();
+                    });
+                }
                 ["dragenter", "dragover"].forEach(function (ev) {
                     drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("drag"); });
                 });
@@ -3204,32 +3338,244 @@
             if (o) o.classList.remove("open");
             cResetForm();
         }
-        function cResetForm() {
+        function cPararStream() {
+            if (cRec.timer) { clearInterval(cRec.timer); cRec.timer = null; }
+            if (cRec.stream) {
+                cRec.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+                cRec.stream = null;
+            }
+        }
+        function cCancelarGrabacion() {
+            var rec = cRec.recorder;
+            cRec.recorder = null;
+            cRec.active = false;
+            if (rec && rec.state !== "inactive") {
+                try { rec.onstop = null; rec.stop(); } catch (e) {}
+            }
+            cPararStream();
+            cRec.chunks = [];
+            cRec.startAt = 0;
+            var dot = $c("c-rec-dot");
+            if (dot) dot.classList.remove("on");
+            var live = $c("c-rec-video");
+            if (live) { try { live.pause(); } catch (e) {} live.srcObject = null; }
+            if ($c("c-rec")) $c("c-rec").hidden = true;
+            if ($c("c-drop")) $c("c-drop").hidden = false;
+            var btnR = $c("c-rec-btn");
+            if (btnR) { btnR.disabled = false; cSetText(btnR, "● Grabar"); }
+            cMsg($c("c-rec-msg"), "");
+            cActualizarHud(0, false);
+        }
+        function cLimpiarArchivo() {
             cArchivo = null;
+            if (cPreviewUrl) { URL.revokeObjectURL(cPreviewUrl); cPreviewUrl = null; }
             if ($c("c-file")) $c("c-file").value = "";
-            if ($c("c-drop")) $c("c-drop").classList.remove("has-file");
-            if ($c("c-drop-preview")) $c("c-drop-preview").src = "";
+            if ($c("c-file-cam")) $c("c-file-cam").value = "";
+            var drop = $c("c-drop");
+            if (drop) { drop.classList.remove("has-file"); drop.classList.remove("has-video"); }
+            var img = $c("c-drop-preview");
+            if (img) img.src = "";
+            var vid = $c("c-drop-video");
+            if (vid) { try { vid.pause(); } catch (e) {} vid.removeAttribute("src"); }
+        }
+        function cResetForm() {
+            cCancelarGrabacion();
+            cLimpiarArchivo();
             if ($c("c-up-caption")) $c("c-up-caption").value = "";
             if ($c("c-up-consent")) $c("c-up-consent").checked = false;
+            cMsg($c("c-up-msg"), "");
         }
         function cSelArchivo(file) {
             if (!file) return;
-            if (file.size > 8 * 1024 * 1024) {
-                cMsg($c("c-up-msg"), "La imagen supera los 8 MB", "err");
+            var esVideo = /^video\//.test(file.type || "") || /\.(mp4|webm|mov|m4v)$/i.test(file.name || "");
+            var max = esVideo ? 15 * 1024 * 1024 : 8 * 1024 * 1024;
+            if (file.size > max) {
+                cMsg($c("c-up-msg"), esVideo ? "El video supera los 15 MB" : "La imagen supera los 8 MB", "err");
                 return;
             }
+            if (cPreviewUrl) URL.revokeObjectURL(cPreviewUrl);
             cArchivo = file;
-            var url = URL.createObjectURL(file);
-            if ($c("c-drop-preview")) $c("c-drop-preview").src = url;
-            if ($c("c-drop")) $c("c-drop").classList.add("has-file");
+            cPreviewUrl = URL.createObjectURL(file);
+            var drop = $c("c-drop");
+            var img = $c("c-drop-preview");
+            var vid = $c("c-drop-video");
+            if (esVideo) {
+                if (img) img.src = "";
+                if (vid) vid.src = cPreviewUrl;
+                if (drop) { drop.classList.remove("has-file"); drop.classList.add("has-video"); }
+            } else {
+                if (vid) { try { vid.pause(); } catch (e) {} vid.removeAttribute("src"); }
+                if (img) img.src = cPreviewUrl;
+                if (drop) { drop.classList.remove("has-video"); drop.classList.add("has-file"); }
+            }
             cMsg($c("c-up-msg"), "");
+        }
+
+        // --- Grabación de video en vivo (máx. 10 s, 720p, sin audio) ---
+        var C_VIDEO_MAX_MS = 10000;
+        function cActualizarHud(ms, grabando) {
+            var seg = Math.min(10, Math.floor(ms / 1000));
+            var txt = "00:" + String(seg).padStart(2, "0") + " / 00:10";
+            cSetText($c("c-rec-time"), (grabando ? "● REC " : "○ ") + txt);
+        }
+        function cElegirMime() {
+            var opciones = [
+                "video/mp4;codecs=avc1.42E01E",
+                "video/mp4",
+                "video/webm;codecs=vp9",
+                "video/webm;codecs=vp8",
+                "video/webm"
+            ];
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported) {
+                for (var i = 0; i < opciones.length; i++) {
+                    try { if (MediaRecorder.isTypeSupported(opciones[i])) return opciones[i]; } catch (e) {}
+                }
+            }
+            return "";
+        }
+        function cPedirCamara(intento) {
+            var intentos = [
+                { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } } },
+                { audio: false, video: { facingMode: { ideal: "environment" } } },
+                { audio: false, video: true }
+            ];
+            var i = intento || 0;
+            var c = intentos[Math.min(i, intentos.length - 1)];
+            return navigator.mediaDevices.getUserMedia(c).catch(function (err) {
+                var n = err && err.name;
+                if (i + 1 < intentos.length && (n === "OverconstrainedError" || n === "NotFoundError" || n === "TypeError")) {
+                    return cPedirCamara(i + 1);
+                }
+                throw err;
+            });
+        }
+        function cGrabarVideo() {
+            cMsg($c("c-up-msg"), "");
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+                cMsg($c("c-up-msg"), "Este navegador no permite grabar video. Usa Chrome o Safari actualizado.", "err");
+                return;
+            }
+            cCancelarGrabacion();
+            cLimpiarArchivo();
+            cRec.mime = cElegirMime();
+            if (!cRec.mime) {
+                cMsg($c("c-up-msg"), "Este navegador no soporta formatos de video compatibles.", "err");
+                return;
+            }
+            var recView = $c("c-rec");
+            var drop = $c("c-drop");
+            var btn = $c("c-rec-btn");
+            if (drop) drop.hidden = true;
+            if (recView) recView.hidden = false;
+            if (btn) { btn.disabled = true; cSetText(btn, "Abriendo cámara…"); }
+            cActualizarHud(0, false);
+            cPedirCamara(0).then(function (stream) {
+                if (!recView || recView.hidden) {
+                    stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+                    return;
+                }
+                cRec.stream = stream;
+                var live = $c("c-rec-video");
+                if (live) { live.srcObject = stream; try { live.play(); } catch (e) {} }
+                if (btn) { btn.disabled = false; cSetText(btn, "● Grabar"); }
+            }).catch(function (err) {
+                var n = err && err.name;
+                var msg = "No se pudo abrir la cámara.";
+                if (n === "NotAllowedError" || n === "SecurityError") msg = "Permiso de cámara denegado. Actívalo en el navegador e intenta de nuevo.";
+                else if (n === "NotFoundError" || n === "OverconstrainedError") msg = "No se encontró una cámara disponible.";
+                else if (n === "NotReadableError") msg = "La cámara está siendo usada por otra aplicación.";
+                cCancelarGrabacion();
+                cMsg($c("c-up-msg"), msg, "err");
+            });
+        }
+        function cAlternarGrabacion() {
+            if (cRec.active) { cDetenerGrabacion(); return; }
+            if (!cRec.stream) return;
+            var opts = { videoBitsPerSecond: 1200000 };
+            if (cRec.mime) opts.mimeType = cRec.mime;
+            var rec;
+            try { rec = new MediaRecorder(cRec.stream, opts); }
+            catch (e) {
+                try { rec = new MediaRecorder(cRec.stream); }
+                catch (e2) { cMsg($c("c-rec-msg"), "No se pudo iniciar la grabación.", "err"); return; }
+            }
+            cRec.recorder = rec;
+            cRec.chunks = [];
+            cRec.startAt = Date.now();
+            cRec.active = true;
+            cRec.mime = rec.mimeType || cRec.mime || "video/webm";
+            rec.ondataavailable = function (e) { if (e.data && e.data.size) cRec.chunks.push(e.data); };
+            rec.onerror = function () {
+                cRec.active = false;
+                cMsg($c("c-rec-msg"), "Error al grabar el video.", "err");
+            };
+            rec.onstop = cFinalizarGrabacion;
+            try { rec.start(); }
+            catch (e) {
+                cRec.active = false;
+                cMsg($c("c-rec-msg"), "No se pudo iniciar la grabación.", "err");
+                return;
+            }
+            var btn = $c("c-rec-btn");
+            if (btn) cSetText(btn, "■ Detener");
+            var dot = $c("c-rec-dot");
+            if (dot) dot.classList.add("on");
+            cRec.timer = setInterval(function () {
+                if (!cRec.active) return;
+                var ms = Date.now() - cRec.startAt;
+                if (ms >= C_VIDEO_MAX_MS) { cDetenerGrabacion(); return; }
+                cActualizarHud(ms, true);
+            }, 100);
+        }
+        function cDetenerGrabacion() {
+            if (!cRec.active) return;
+            cRec.active = false;
+            if (cRec.timer) { clearInterval(cRec.timer); cRec.timer = null; }
+            var dot = $c("c-rec-dot");
+            if (dot) dot.classList.remove("on");
+            var btn = $c("c-rec-btn");
+            if (btn) { btn.disabled = true; cSetText(btn, "Procesando…"); }
+            var rec = cRec.recorder;
+            if (rec && rec.state !== "inactive") {
+                try { rec.stop(); }
+                catch (e) { cFinalizarGrabacion(); }
+            } else {
+                cFinalizarGrabacion();
+            }
+        }
+        function cFinalizarGrabacion() {
+            var rec = cRec.recorder;
+            cRec.recorder = null;
+            cRec.active = false;
+            cPararStream();
+            var dot = $c("c-rec-dot");
+            if (dot) dot.classList.remove("on");
+            var chunks = cRec.chunks || [];
+            cRec.chunks = [];
+            cRec.startAt = 0;
+            var live = $c("c-rec-video");
+            if (live) { try { live.pause(); } catch (e) {} live.srcObject = null; }
+            if ($c("c-rec")) $c("c-rec").hidden = true;
+            if ($c("c-drop")) $c("c-drop").hidden = false;
+            var btnR = $c("c-rec-btn");
+            if (btnR) { btnR.disabled = false; cSetText(btnR, "● Grabar"); }
+            cMsg($c("c-rec-msg"), "");
+            if (!chunks.length) {
+                cMsg($c("c-up-msg"), "No se grabó video. Intenta de nuevo.", "err");
+                return;
+            }
+            var mime = (rec && rec.mimeType) || cRec.mime || "video/webm";
+            var blob = new Blob(chunks, { type: mime });
+            var ext = mime.indexOf("mp4") >= 0 ? "mp4" : "webm";
+            var file = new File([blob], "video." + ext, { type: mime });
+            cSelArchivo(file);
         }
         function cSubirFoto() {
             var caption = ($c("c-up-caption") && $c("c-up-caption").value || "").trim();
             var alias = ($c("c-up-alias") && $c("c-up-alias").value || "").trim();
             var m = $c("c-up-msg");
-            if (!cArchivo) { cMsg(m, "Elige una imagen", "err"); return; }
-            if (caption.length < 3) { cMsg(m, "Pie de foto (mín. 3 caracteres)", "err"); return; }
+            if (!cArchivo) { cMsg(m, "Elige una foto o graba un video", "err"); return; }
+            if (caption.length < 3) { cMsg(m, "Escribe un pie de foto o video (mín. 3 caracteres)", "err"); return; }
             if (alias.length < 2) { cMsg(m, "Alias (2-30 caracteres)", "err"); return; }
             if (!$c("c-up-consent") || !$c("c-up-consent").checked) {
                 cMsg(m, "Debes aceptar el aviso de privacidad y los términos", "err");
@@ -3248,7 +3594,7 @@
                     return;
                 }
                 var fd = new FormData();
-                fd.append("foto", cArchivo);
+                fd.append("foto", cArchivo, cArchivo.name || "foto");
                 fd.append("caption", caption);
                 fd.append("alias", alias);
                 fd.append("_h", $c("c-hp") ? $c("c-hp").value : "");
@@ -3264,7 +3610,7 @@
                             cMsg(m, res.d.message || "No se pudo subir", "err");
                             return;
                         }
-                        cMsg(m, "¡Publicada! ✓", "ok");
+                        cMsg(m, "¡Publicado! ✓", "ok");
                         setTimeout(function () {
                             cCerrarUpload();
                             cCargar(true);

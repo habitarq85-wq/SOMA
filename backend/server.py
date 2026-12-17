@@ -278,6 +278,8 @@ def init_db():
             ('reports', 'INTEGER DEFAULT 0'),
             ('oculto', 'INTEGER DEFAULT 0'),
             ('fijado', 'INTEGER DEFAULT 0'),
+            ('tipo', "TEXT DEFAULT 'foto'"),
+            ('duracion', 'REAL'),
             ('created_at', 'TEXT'),
         ],
         'comunidad_comentarios': [
@@ -374,6 +376,22 @@ def init_db():
             execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN IF NOT EXISTS fijado INTEGER DEFAULT 0")
         else:
             execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN fijado INTEGER DEFAULT 0")
+    except Exception:
+        conn.rollback()
+
+    # Migración: tipo de publicación (foto/video) y duración del clip
+    try:
+        if use_pg:
+            execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN IF NOT EXISTS tipo TEXT DEFAULT 'foto'")
+        else:
+            execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN tipo TEXT DEFAULT 'foto'")
+    except Exception:
+        conn.rollback()
+    try:
+        if use_pg:
+            execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN IF NOT EXISTS duracion REAL")
+        else:
+            execute(conn, "ALTER TABLE comunidad_fotos ADD COLUMN duracion REAL")
     except Exception:
         conn.rollback()
 
@@ -2196,45 +2214,50 @@ def serve_css(filename):
 def serve_recursos(filename):
     recursos_dir = os.path.join(PROYECTO_DIR, "recursos_graficos")
     filepath = os.path.join(recursos_dir, filename)
-    # Las fotos de comunidad pueden vivir en Supabase Storage (disco Render es efímero).
-    if not os.path.exists(filepath) and filename.startswith("comunidad/"):
+    ext = os.path.splitext(filename)[1].lower()
+    mimetype = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+                '.png': 'image/png', '.mp4': 'video/mp4', '.webm': 'video/webm'}.get(
+                    ext, 'application/octet-stream')
+
+    existe = os.path.exists(filepath)
+    data = None
+    # Las fotos/videos de comunidad pueden vivir en Supabase Storage (disco Render es efímero).
+    if not existe and filename.startswith("comunidad/"):
         data = comunidad.leer_archivo(os.path.basename(filename))
-        if data is not None:
-            ext = os.path.splitext(filename)[1].lower()
-            mimetype = {'.webp': 'image/webp', '.jpg': 'image/jpeg',
-                        '.jpeg': 'image/jpeg', '.png': 'image/png'}.get(
-                            ext, 'application/octet-stream')
-            response = Response(data, mimetype=mimetype)
-            response.cache_control.max_age = 86400
-            response.cache_control.public = True
-            return response
-    if not os.path.exists(filepath):
+        if data is None:
+            return "Not found", 404
+    if not existe and data is None:
         return "Not found", 404
 
-    ext = os.path.splitext(filename)[1].lower()
-    if ext == '.mp4':
-        size = os.path.getsize(filepath)
+    # Video (local o remoto) e imágenes remotas: soporte de Range para <video> (iOS lo exige).
+    if data is not None or ext in ('.mp4', '.webm'):
+        size = len(data) if data is not None else os.path.getsize(filepath)
         range_header = request.headers.get('Range')
+        start, end, status = 0, size - 1, 200
         if range_header:
             match = re.match(r'bytes=(\d+)-(\d*)', range_header)
             if match:
                 start = int(match.group(1))
                 end = int(match.group(2)) if match.group(2) else size - 1
-                length = end - start + 1
-                with open(filepath, 'rb') as f:
+                end = min(end, size - 1)
+                if start >= size or start > end:
+                    response = Response(status=416)
+                    response.headers.add('Content-Range', f'bytes */{size}')
+                    return response
+                status = 206
+        length = end - start + 1
+        if data is not None:
+            chunk = data if status == 200 else data[start:end + 1]
+        else:
+            with open(filepath, 'rb') as f:
+                if status == 206:
                     f.seek(start)
-                    data = f.read(length)
-                response = Response(data, 206, mimetype='video/mp4',
-                    content_type='video/mp4',
-                    direct_passthrough=True)
-                response.headers.add('Content-Range', f'bytes {start}-{end}/{size}')
-                response.headers.add('Accept-Ranges', 'bytes')
-                response.headers.add('Content-Length', str(length))
-                response.cache_control.max_age = 86400
-                response.cache_control.public = True
-                return response
-        response = send_file(filepath, mimetype='video/mp4')
+                chunk = f.read(length if status == 206 else size)
+        response = Response(chunk, status=status, mimetype=mimetype)
         response.headers.add('Accept-Ranges', 'bytes')
+        response.headers.add('Content-Length', str(len(chunk)))
+        if status == 206:
+            response.headers.add('Content-Range', f'bytes {start}-{end}/{size}')
         response.cache_control.max_age = 86400
         response.cache_control.public = True
         return response
